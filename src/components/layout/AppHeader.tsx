@@ -49,7 +49,7 @@ export function AppHeader({
     ? 'bg-cost'
     : isLoggedIn
       ? 'bg-profit'
-      : 'bg-muted/60';
+      : null;
 
   return (
     <header className="sticky top-0 z-30 bg-surface/95 backdrop-blur border-b border-border">
@@ -100,26 +100,29 @@ export function AppHeader({
             aria-label={accountAriaLabel}
             aria-current={isAccountOpen ? 'page' : undefined}
             className={[
-              'min-h-[44px] px-2.5 sm:px-3 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 sm:gap-2',
+              'min-h-[44px] px-2.5 sm:px-3 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5',
               'transition-[background-color,border-color,color] duration-150',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary',
               isAccountOpen
-                ? 'bg-profit/15 border-profit/40 text-profit'
+                ? 'bg-subtle border-border-strong text-primary shadow-sm'
                 : 'bg-subtle border-border hover:border-border-strong text-primary',
             ].join(' ')}
           >
             {syncing ? (
               <RefreshCw className="w-4 h-4 animate-spin text-info shrink-0" aria-hidden="true" />
             ) : (
-              <span className="relative inline-flex items-center justify-center shrink-0">
-                <User className="w-4 h-4 text-secondary" aria-hidden="true" />
-                <span
-                  aria-hidden="true"
-                  className={`absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full ring-2 ring-surface ${statusDotClass}`}
-                />
-              </span>
+              <User
+                className={`w-4 h-4 shrink-0 ${isAccountOpen ? 'text-primary' : 'text-secondary'}`}
+                aria-hidden="true"
+              />
             )}
             <span>Conta</span>
+            {!syncing && statusDotClass && (
+              <span
+                aria-hidden="true"
+                className={`w-2 h-2 rounded-full shrink-0 ${statusDotClass}`}
+              />
+            )}
           </button>
         </div>
       </div>
