@@ -72,36 +72,42 @@ export function DailyEntryCard({
 
   return (
     <Card variant={isEditing ? 'editing' : 'default'}>
-      <div className="flex items-start justify-between gap-2 mb-3.5">
-        <div className="flex flex-col items-start gap-1 min-w-0 pt-1">
-          <h1 className="text-base font-bold text-primary leading-tight">Fechamento do dia</h1>
-          {isEditing && (
+      {/* Cabeçalho do card: título + chip editável de data alinhados verticalmente */}
+      <div className="mb-3.5">
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="text-base font-bold text-primary leading-tight min-w-0">
+            Fechamento do dia
+          </h1>
+
+          {/* Chip compacto editável de data usando DateInput nativo */}
+          <div className="relative group inline-flex items-center min-h-[44px] shrink-0">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-subtle border border-border group-hover:border-border-strong group-focus-within:ring-2 group-focus-within:ring-action-primary text-xs sm:text-sm font-semibold text-primary tabular-nums transition-[border-color,box-shadow] duration-150"
+            >
+              <Calendar className="w-4 h-4 text-secondary shrink-0" />
+              <span className="whitespace-nowrap">{dateChipText}</span>
+              <ChevronDown className="w-3.5 h-3.5 text-secondary shrink-0" />
+            </div>
+            <DateInput
+              id="log-date"
+              name="log-date"
+              required
+              value={logDate}
+              aria-label={`Data do fechamento: ${dateChipText}`}
+              onChange={(e) => onDateChange(e.target.value)}
+              className="absolute inset-0 w-full h-full opacity-0 text-base cursor-pointer focus-visible:opacity-100 focus-visible:w-auto focus-visible:min-w-[156px] focus-visible:right-0 focus-visible:left-auto focus-visible:bg-subtle focus-visible:text-primary focus-visible:rounded-xl focus-visible:px-2.5 focus-visible:ring-2 focus-visible:ring-action-primary focus-visible:outline-none"
+            />
+          </div>
+        </div>
+
+        {isEditing && (
+          <div className="mt-1.5">
             <span className="inline-flex text-xs font-bold px-2.5 py-0.5 rounded-full bg-cost/15 text-cost border border-cost/40 tabular-nums">
               Editando {formatDateShort(logDate)}
             </span>
-          )}
-        </div>
-
-        {/* Chip compacto editável de data usando DateInput nativo */}
-        <div className="relative group inline-flex items-center min-h-[44px] shrink-0">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-subtle border border-border group-hover:border-border-strong group-focus-within:ring-2 group-focus-within:ring-action-primary text-xs sm:text-sm font-semibold text-primary tabular-nums transition-[border-color,box-shadow] duration-150"
-          >
-            <Calendar className="w-4 h-4 text-secondary shrink-0" />
-            <span className="whitespace-nowrap">{dateChipText}</span>
-            <ChevronDown className="w-3.5 h-3.5 text-secondary shrink-0" />
           </div>
-          <DateInput
-            id="log-date"
-            name="log-date"
-            required
-            value={logDate}
-            aria-label={`Data do fechamento: ${dateChipText}`}
-            onChange={(e) => onDateChange(e.target.value)}
-            className="absolute inset-0 w-full h-full opacity-0 text-base cursor-pointer focus-visible:opacity-100 focus-visible:w-auto focus-visible:min-w-[156px] focus-visible:right-0 focus-visible:left-auto focus-visible:bg-subtle focus-visible:text-primary focus-visible:rounded-xl focus-visible:px-2.5 focus-visible:ring-2 focus-visible:ring-action-primary focus-visible:outline-none"
-          />
-        </div>
+        )}
       </div>
 
       <form onSubmit={onSubmit} className="space-y-3.5" noValidate>

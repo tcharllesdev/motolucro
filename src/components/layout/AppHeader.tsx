@@ -35,15 +35,16 @@ export function AppHeader({
   const isLoggedIn = Boolean(userEmail && userId);
   const showSyncBanner = isLoggedIn && hasPendingLocalChanges && !syncing;
 
+  const accountActionText = isAccountOpen ? 'Fechar Conta' : 'Abrir Conta';
   const accountAriaLabel = syncing
-    ? 'Sincronizando com a nuvem. Abrir Conta'
+    ? `Sincronizando com a nuvem. ${accountActionText}`
     : hasPendingLocalChanges
       ? isLoggedIn
-        ? `${pendingCount} ${pendingCount === 1 ? 'alteração falta subir' : 'alterações faltam subir'}. Abrir Conta`
-        : 'Dados salvos apenas neste aparelho. Abrir Conta'
+        ? `${pendingCount} ${pendingCount === 1 ? 'alteração falta subir' : 'alterações faltam subir'}. ${accountActionText}`
+        : `Dados salvos apenas neste aparelho. ${accountActionText}`
       : isLoggedIn
-        ? 'Salvo na nuvem. Abrir Conta'
-        : 'Abrir Conta';
+        ? `Salvo na nuvem. ${accountActionText}`
+        : accountActionText;
 
   const statusDotClass = hasPendingLocalChanges
     ? 'bg-cost'

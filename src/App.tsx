@@ -1954,7 +1954,7 @@ export default function App() {
 
   function handleOpenAccountFromHeader() {
     setConfirmDeleteId(null);
-    setActiveView('conta');
+    setActiveView((prev) => (prev === 'conta' ? lastMainTab : 'conta'));
   }
 
   return (
