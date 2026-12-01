@@ -106,12 +106,12 @@ export function EarningsInput({
 
   const borderClasses =
     evaluation.status === 'invalid'
-      ? 'border-red-500 focus:border-red-400'
+      ? 'border-loss focus-visible:border-loss focus-visible:ring-loss/30'
       : evaluation.status === 'incomplete'
-        ? 'border-amber-400/70 focus:border-amber-400'
+        ? 'border-cost focus-visible:border-cost focus-visible:ring-cost/30'
         : evaluation.isFormula && evaluation.status === 'valid'
-          ? 'border-emerald-400/80 focus:border-emerald-400'
-          : 'border-emerald-500/40 focus:border-emerald-400';
+          ? 'border-profit focus-visible:border-profit focus-visible:ring-profit/30'
+          : 'border-border focus-visible:border-action-primary focus-visible:ring-action-primary/25';
 
   const hasFeedback =
     evaluation.status === 'invalid' ||
@@ -120,15 +120,15 @@ export function EarningsInput({
     lastCalculation !== null ||
     (evaluation.status === 'empty' && !isCompact);
 
-  const defaultPlaceholder = isCompact ? '210,50 ou =120+85' : 'Ex: 210,50 ou =120+85,50';
+  const defaultPlaceholder = isCompact ? '210,50 ou 120+85' : 'Ex.: 210,50 ou 120+85';
 
   return (
     <div>
-      <div className="relative">
+      <div className="relative flex items-center">
         {!isCompact && (
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold"
+            className="pointer-events-none absolute left-3.5 text-base font-semibold text-secondary select-none"
           >
             R$
           </span>
@@ -137,7 +137,7 @@ export function EarningsInput({
         <input
           ref={inputRef}
           id={id}
-          name={name}
+          name={name ?? id}
           type="text"
           inputMode="text"
           autoComplete="off"
@@ -154,27 +154,34 @@ export function EarningsInput({
           }}
           onKeyDown={handleKeyDown}
           onBlur={handleBlur}
-          className={
+          className={[
+            'w-full bg-subtle border text-primary placeholder:text-muted tabular-nums',
+            'focus-visible:outline-none focus-visible:ring-2',
+            'transition-[border-color,box-shadow] duration-150',
+            borderClasses,
             isCompact
-              ? `w-full bg-slate-900 border ${borderClasses} rounded-lg pl-2.5 pr-8 py-2 text-xs font-bold text-white outline-none transition`
-              : `w-full bg-slate-950 border ${borderClasses} rounded-xl pl-10 pr-12 py-3 text-lg font-bold text-white outline-none transition`
-          }
+              ? 'min-h-[44px] rounded-xl pl-3 pr-12 py-2 text-base font-bold'
+              : 'h-[54px] rounded-xl pl-11 pr-14 text-[22px] font-bold tracking-tight',
+          ].join(' ')}
         />
 
         <button
           type="button"
           disabled={disabled}
-          aria-label="Adicionar parcela para somar"
-          title="Adicionar parcela para somar (+)"
+          aria-label="Somar outro valor"
+          title="Somar outro valor (+)"
           onMouseDown={(e) => e.preventDefault()}
           onClick={handleInsertPlus}
-          className={
-            isCompact
-              ? 'absolute right-1.5 top-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center rounded-md border border-emerald-500/35 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 active:bg-emerald-500/35 transition disabled:opacity-40'
-              : 'absolute right-2 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-lg border border-emerald-500/35 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 active:bg-emerald-500/35 transition disabled:opacity-40'
-          }
+          className={[
+            'absolute right-1.5 flex h-11 w-11 items-center justify-center rounded-lg',
+            'border border-profit/35 bg-profit/15 text-profit',
+            'hover:bg-profit/25 active:scale-95',
+            'transition-[background-color,transform] duration-150',
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary',
+            'disabled:opacity-40',
+          ].join(' ')}
         >
-          <Plus className={isCompact ? 'w-3.5 h-3.5' : 'w-4 h-4'} aria-hidden="true" />
+          <Plus className="w-5 h-5" aria-hidden="true" />
         </button>
       </div>
 
@@ -182,29 +189,29 @@ export function EarningsInput({
         <div
           id={feedbackId}
           aria-live="polite"
-          className={isCompact ? 'mt-1 text-[11px] leading-tight' : 'mt-1.5 text-xs leading-snug'}
+          className="mt-1.5 text-xs leading-snug tabular-nums"
         >
           {evaluation.status === 'invalid' && (
-            <p className="text-red-400 font-medium">{evaluation.error}</p>
+            <p className="text-loss font-medium">{evaluation.error}</p>
           )}
 
           {evaluation.status === 'incomplete' && (
-            <p className="text-amber-300">
+            <p className="text-cost font-medium">
               {evaluation.previewValue > 0
                 ? isCompact
                   ? `Parcial: ${formatBRL(evaluation.previewValue)}…`
                   : `Soma parcial: ${formatBRL(evaluation.previewValue)} — digite o próximo valor`
                 : isCompact
                   ? 'Continue a soma…'
-                  : evaluation.error || 'Digite os valores para somar (ex.: =120+85,50)'}
+                  : evaluation.error || 'Digite os valores para somar (ex.: 120+85,50)'}
             </p>
           )}
 
           {evaluation.isFormula && evaluation.status === 'valid' && evaluation.value !== null && (
-            <p className="text-emerald-400 font-semibold">
+            <p className="text-profit font-semibold animate-fade-soft">
               = {formatBRL(evaluation.value)}
               {!isCompact && (
-                <span className="font-normal text-slate-400 ml-1.5">(Enter ou sair aplica)</span>
+                <span className="font-normal text-secondary ml-1.5">(Enter ou sair aplica)</span>
               )}
             </p>
           )}
@@ -212,18 +219,16 @@ export function EarningsInput({
           {!evaluation.isFormula &&
             evaluation.status === 'valid' &&
             lastCalculation !== null && (
-              <p className="text-slate-400">
-                Calculado: {lastCalculation.formula} ={' '}
-                <span className="text-emerald-400 font-medium">
+              <p className="text-secondary animate-fade-soft">
+                Soma: {lastCalculation.formula} ={' '}
+                <span className="text-profit font-semibold">
                   {formatBRL(lastCalculation.total)}
                 </span>
               </p>
             )}
 
           {evaluation.status === 'empty' && !isCompact && (
-            <p className="text-slate-400">
-              Aceita soma estilo Excel (ex.: =120+85,50 ou 150+45)
-            </p>
+            <p className="text-muted">Some vários apps com + (ex.: 120+85)</p>
           )}
         </div>
       )}

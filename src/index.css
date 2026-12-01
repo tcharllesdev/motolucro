@@ -2,24 +2,70 @@
 @tailwind components;
 @tailwind utilities;
 
-:root,
+:root {
+  --bg-base: 243 245 247;
+  --bg-surface: 255 255 255;
+  --bg-subtle: 235 240 244;
+  --border: 213 220 228;
+  --border-strong: 174 185 198;
+  --text-primary: 15 20 25;
+  --text-secondary: 68 80 94;
+  --text-muted: 91 103 117;
+  --profit: 10 110 59;
+  --action-primary: 14 124 67;
+  --action-primary-text: 255 255 255;
+  --cost: 154 77 6;
+  --loss: 185 28 28;
+  --info: 3 105 161;
+  color-scheme: light;
+}
+
 html.dark {
+  --bg-base: 14 15 17;
+  --bg-surface: 22 24 28;
+  --bg-subtle: 30 33 39;
+  --border: 42 46 55;
+  --border-strong: 59 65 77;
+  --text-primary: 244 245 247;
+  --text-secondary: 166 173 185;
+  --text-muted: 130 138 151;
+  --profit: 52 211 153;
+  --action-primary: 34 197 94;
+  --action-primary-text: 5 26 13;
+  --cost: 251 191 36;
+  --loss: 248 113 113;
+  --info: 56 189 248;
   color-scheme: dark;
 }
 
-body {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+@layer base {
+  html {
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: rgb(var(--bg-base));
+    color: rgb(var(--text-primary));
+  }
+
+  button,
+  a,
+  select,
+  input {
+    touch-action: manipulation;
+  }
+
+  select option {
+    background-color: rgb(var(--bg-surface));
+    color: rgb(var(--text-primary));
+  }
 }
 
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {
   -webkit-appearance: none;
   margin: 0;
-}
-
-input[type="date"],
-input[type="time"] {
-  color-scheme: dark;
 }
 
 input[type="date"]::-webkit-calendar-picker-indicator,
@@ -32,4 +78,30 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 input[type="date"]::-webkit-calendar-picker-indicator:hover,
 input[type="time"]::-webkit-calendar-picker-indicator:hover {
   opacity: 1;
+}
+
+@keyframes fadeSoftIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-soft {
+  animation: fadeSoftIn 160ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

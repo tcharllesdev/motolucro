@@ -1,33 +1,12 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, X } from 'lucide-react';
 import {
-  Bike,
-  PlusCircle,
-  Wrench,
-  Fuel,
-  AlertTriangle,
-  History,
-  Cloud,
-  Trash2,
-  Clock,
-  CheckCircle2,
-  LogOut,
-  LogIn,
-  UploadCloud,
-  Download,
-  Calendar,
-  Pencil,
-  X,
-  RotateCcw,
-  User,
-  Send,
-  Copy,
-  Check,
-  ExternalLink,
-  RefreshCw,
-  Unlink,
-  CloudOff,
-} from 'lucide-react';
-import { BikeSettings, MaintenanceItem, DailyLog, UnexpectedExpense, TelegramLink } from './types';
+  BikeSettings,
+  DailyLog,
+  MaintenanceItem,
+  TelegramLink,
+  UnexpectedExpense,
+} from './types';
 import {
   DEFAULT_BIKE_SETTINGS,
   DEFAULT_MAINTENANCE_ITEMS,
@@ -39,48 +18,61 @@ import {
   calcMaintenanceCostPerKm,
   calculateDayMetrics,
   calculatePeriodSummary,
-  formatBRL,
-  formatPerKm,
-  formatDateBR,
-  getWeekdayName,
-  formatDateWithWeekday,
-  getLocalTodayStr,
-  generateUuid,
   ensureValidUuid,
+  generateUuid,
+  getLocalTodayStr,
   sortDailyLogsDesc,
-  getGrossPerKmTier,
-  GrossPerKmTier,
 } from './calculations';
 import { getSupabaseClient, getSupabaseCredentials } from './supabaseClient';
 import { evaluateEarningsExpression, formatEarningsInputValue } from './earningsExpression';
-import { EarningsInput } from './components/EarningsInput';
-import { DateInput } from './components/DateInput';
 import {
-  LS_SETTINGS_KEY,
-  LS_MAINT_KEY,
   LS_LOGS_KEY,
+  LS_MAINT_KEY,
+  LS_SETTINGS_KEY,
   LS_UNEXPECTED_KEY,
   PendingSyncState,
-  createEmptyPendingSyncState,
-  initializePendingSyncState,
-  savePendingSyncState,
-  clearPendingSyncState,
-  hasPendingSyncChanges,
-  countPendingSyncChanges,
-  markSettingsDirty,
-  clearSettingsDirty,
-  markItemUpsert,
-  clearItemUpsert,
-  markItemDelete,
   clearItemDelete,
-  setPendingUserId,
+  clearItemUpsert,
+  clearPendingSyncState,
+  clearSettingsDirty,
+  countPendingSyncChanges,
   detectChangesAgainstDemo,
+  hasPendingSyncChanges,
+  initializePendingSyncState,
+  markItemDelete,
+  markItemUpsert,
+  markSettingsDirty,
   mergePendingDataWithRemote,
+  savePendingSyncState,
+  setPendingUserId,
 } from './syncState';
+import { useTheme } from './hooks/useTheme';
+import { AppHeader } from './components/layout/AppHeader';
+import { BottomNav, MainTabType } from './components/layout/BottomNav';
+import { SaveToast, UndoToast } from './components/ui/UndoToast';
+import { DailyEntryView } from './features/daily-entry/DailyEntryView';
+import { HistoryView } from './features/history/HistoryView';
+import { CostsSubTab, CostsView } from './features/costs/CostsView';
+import { AccountView } from './features/account/AccountView';
+import { AuthStatusMessage } from './features/account/CloudSyncCard';
+import {
+  formatAuthError,
+  formatCloudSyncFailure,
+  formatDateShort,
+} from './utils/uiHelpers';
+
 const LS_LEGACY_SUPABASE_URL_KEY = 'motolucro_supabase_url';
 const LS_LEGACY_SUPABASE_ANON_KEY = 'motolucro_supabase_anon_key';
-const DEFAULT_START_TIME = '09:40';
 const TELEGRAM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+type ViewType = MainTabType | 'conta';
+
+interface UndoPayload {
+  toastId: number;
+  kind: 'log' | 'maint' | 'unexp';
+  message: string;
+  item: DailyLog | MaintenanceItem | UnexpectedExpense;
+}
 
 function generateTelegramPairingCode(length = 8): string {
   const bytes = new Uint8Array(length);
@@ -130,26 +122,6 @@ async function copyTextToClipboard(text: string): Promise<boolean> {
   }
 }
 
-const GROSS_PER_KM_TIER_CLASS: Record<GrossPerKmTier, string> = {
-  low: 'text-red-400',
-  medium: 'text-yellow-400',
-  high: 'text-emerald-400',
-};
-
-type TabType = 'lancar' | 'historico' | 'custos' | 'imprevistos' | 'nuvem';
-type AuthStatusKind = 'success' | 'warning' | 'error' | 'info';
-
-interface AuthStatusMessage {
-  kind: AuthStatusKind;
-  text: string;
-}
-
-interface UndoPayload {
-  kind: 'log' | 'maint' | 'unexp';
-  label: string;
-  item: DailyLog | MaintenanceItem | UnexpectedExpense;
-}
-
 function getCurrentTimeHHMM(): string {
   const now = new Date();
   const hh = String(now.getHours()).padStart(2, '0');
@@ -157,17 +129,9 @@ function getCurrentTimeHHMM(): string {
   return `${hh}:${mm}`;
 }
 
-function getErrorMessage(err: unknown): string {
-  if (err instanceof Error && err.message) return err.message;
-  if (
-    typeof err === 'object' &&
-    err !== null &&
-    'message' in err &&
-    typeof (err as { message: unknown }).message === 'string'
-  ) {
-    return (err as { message: string }).message;
-  }
-  return String(err);
+function formatDecimalForInput(value: number): string {
+  if (!Number.isFinite(value)) return '';
+  return String(value).replace('.', ',');
 }
 
 function createDemoSettings(): BikeSettings {
@@ -186,10 +150,32 @@ function createDemoUnexpectedExpenses(): UnexpectedExpense[] {
   return DEFAULT_UNEXPECTED_EXPENSES.map((u) => ({ ...u, id: ensureValidUuid(u.id) }));
 }
 
-export default function App() {
-  const [activeTab, setActiveTab] = useState<TabType>('lancar');
+function areOnlyDemoRecords(logs: DailyLog[], unexpected: UnexpectedExpense[]): boolean {
+  if (unexpected.length > 0 || logs.length !== SEED_DAILY_LOGS.length) {
+    return false;
+  }
+  const sortedSeed = sortDailyLogsDesc(SEED_DAILY_LOGS);
+  const sortedLogs = sortDailyLogsDesc(logs);
+  return sortedLogs.every((log, idx) => {
+    const seed = sortedSeed[idx];
+    return (
+      log.log_date === seed.log_date &&
+      Number(log.earnings) === Number(seed.earnings) &&
+      Number(log.km_start) === Number(seed.km_start) &&
+      Number(log.km_end) === Number(seed.km_end)
+    );
+  });
+}
 
-  // Evita regravar no localStorage imediatamente após limpar dados no logout
+export default function App() {
+  const { theme, resolvedTheme, setTheme, toggleTheme } = useTheme();
+
+  // Navegação principal (3 abas amplas) + tela Conta via Header
+  const [activeView, setActiveView] = useState<ViewType>('lancar');
+  const [lastMainTab, setLastMainTab] = useState<MainTabType>('lancar');
+  const [costsSubTab, setCostsSubTab] = useState<CostsSubTab>('imprevistos');
+
+  // Evita regravar no storage imediatamente após limpar dados no logout
   const skipPersistRef = useRef({
     settings: false,
     maint: false,
@@ -197,7 +183,7 @@ export default function App() {
     unexp: false,
   });
 
-  // Estado principal (com fallback imediato para LocalStorage + Dados Demo e IDs normalizados)
+  // Estado principal (com fallback imediato para dados salvos no aparelho + dados de exemplo)
   const [settings, setSettings] = useState<BikeSettings>(() => {
     try {
       const saved = localStorage.getItem(LS_SETTINGS_KEY);
@@ -275,14 +261,16 @@ export default function App() {
     return 0;
   }, [sortedDailyLogs]);
 
-  // Inputs de texto controlados para Consumo e Preço da Gasolina (evita travar em 0 ao apagar)
+  // Inputs de texto controlados para Consumo e Preço da Gasolina
   const [fuelConsumptionInput, setFuelConsumptionInput] = useState<string>(() =>
-    String(settings.fuel_consumption_km_l)
+    formatDecimalForInput(settings.fuel_consumption_km_l)
   );
   const [fuelPriceInput, setFuelPriceInput] = useState<string>(() =>
-    String(settings.fuel_price_per_liter)
+    formatDecimalForInput(settings.fuel_price_per_liter)
   );
+  const [hasUnsavedBikeDraft, setHasUnsavedBikeDraft] = useState(false);
   const [settingsSavedToast, setSettingsSavedToast] = useState(false);
+  const settingsSavedTimerRef = useRef<number | null>(null);
 
   // Persistência local automática a cada mudança
   useEffect(() => {
@@ -317,7 +305,7 @@ export default function App() {
     localStorage.setItem(LS_UNEXPECTED_KEY, JSON.stringify(unexpectedExpenses));
   }, [unexpectedExpenses]);
 
-  // Estado de Autenticação Supabase
+  // Estado de Autenticação na Nuvem
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [authEmailInput, setAuthEmailInput] = useState('');
@@ -339,34 +327,27 @@ export default function App() {
   const [copiedTelegramExample, setCopiedTelegramExample] = useState<string | null>(null);
   const telegramBotUsername = getTelegramBotUsername();
 
-  // Credenciais do Supabase via variáveis de ambiente
   const isSbConfigured = getSupabaseCredentials().isConfigured;
 
-  // Formulário de Lançamento Diário Rápido (data em fuso local + KM Inicial preenchido com último KM Final)
+  // Formulário de Fechamento do Dia (sem 09:40 pré-preenchido e horários recolhidos por padrão)
   const todayStr = getLocalTodayStr();
   const [logDate, setLogDate] = useState(todayStr);
   const [kmStart, setKmStart] = useState<string>(() => (latestKmEnd > 0 ? String(latestKmEnd) : ''));
   const [kmEnd, setKmEnd] = useState('');
   const [earnings, setEarnings] = useState('');
-  const [startTime, setStartTime] = useState(DEFAULT_START_TIME);
+  const [startTime, setStartTime] = useState('');
   const [endTime, setEndTime] = useState('');
+  const [showTimes, setShowTimes] = useState(false);
   const [editingMainLogId, setEditingMainLogId] = useState<string | null>(null);
   const [formError, setFormError] = useState<string>('');
   const [saveToast, setSaveToast] = useState<string>('');
+  const saveToastTimerRef = useRef<number | null>(null);
+  const [highlightKmInherited, setHighlightKmInherited] = useState(false);
+  const kmHighlightTimerRef = useRef<number | null>(null);
 
   // Estado para confirmação de exclusão e Desfazer (Undo)
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [undoData, setUndoData] = useState<UndoPayload | null>(null);
-
-  // Estado de Edição Inline no Histórico
-  const [histEditId, setHistEditId] = useState<string | null>(null);
-  const [histEditDate, setHistEditDate] = useState('');
-  const [histEditEarnings, setHistEditEarnings] = useState('');
-  const [histEditKmStart, setHistEditKmStart] = useState('');
-  const [histEditKmEnd, setHistEditKmEnd] = useState('');
-  const [histEditStartTime, setHistEditStartTime] = useState('');
-  const [histEditEndTime, setHistEditEndTime] = useState('');
-  const [histEditError, setHistEditError] = useState('');
 
   // Estado de Edição Inline em Peças / Manutenção
   const [maintEditId, setMaintEditId] = useState<string | null>(null);
@@ -382,7 +363,22 @@ export default function App() {
   const [unexpEditAmount, setUnexpEditAmount] = useState('');
   const [unexpEditError, setUnexpEditError] = useState('');
 
-  // Checar sessão do Supabase ao carregar
+  // Exibe banner discreto de dados de exemplo somente quando só houver dados demo
+  const showDemoBanner = useMemo(
+    () => !userId && !hasPendingLocalChanges && areOnlyDemoRecords(dailyLogs, unexpectedExpenses),
+    [userId, hasPendingLocalChanges, dailyLogs, unexpectedExpenses]
+  );
+
+  // Limpa timers ao desmontar
+  useEffect(() => {
+    return () => {
+      if (saveToastTimerRef.current !== null) window.clearTimeout(saveToastTimerRef.current);
+      if (kmHighlightTimerRef.current !== null) window.clearTimeout(kmHighlightTimerRef.current);
+      if (settingsSavedTimerRef.current !== null) window.clearTimeout(settingsSavedTimerRef.current);
+    };
+  }, []);
+
+  // Checar sessão na nuvem ao carregar
   useEffect(() => {
     const client = getSupabaseClient();
     if (!client) return;
@@ -391,7 +387,7 @@ export default function App() {
       .getSession()
       .then(({ data, error }) => {
         if (error) {
-          setCloudErrorBanner(`Erro ao verificar sessão na nuvem: ${error.message}`);
+          setCloudErrorBanner('Não deu para conferir sua sessão na nuvem agora. Seus dados seguem salvos neste aparelho.');
           return;
         }
         if (data.session?.user) {
@@ -400,8 +396,8 @@ export default function App() {
           pullFromSupabase(data.session.user.id);
         }
       })
-      .catch((err) => {
-        setCloudErrorBanner(`Erro ao verificar sessão na nuvem: ${getErrorMessage(err)}`);
+      .catch(() => {
+        setCloudErrorBanner('Não deu para conferir sua sessão na nuvem agora. Seus dados seguem salvos neste aparelho.');
       });
 
     const { data: sub } = client.auth.onAuthStateChange((_event, session) => {
@@ -429,15 +425,48 @@ export default function App() {
   }, [isSbConfigured]);
 
   useEffect(() => {
-    if (activeTab === 'nuvem' && userId) {
+    if (activeView === 'conta' && userId) {
       void fetchTelegramLinkStatus(userId, true);
     }
-  }, [activeTab, userId]);
+  }, [activeView, userId]);
 
-  async function syncSettingsToSupabase(nextSettings: BikeSettings, showToast = false) {
-    if (showToast) {
-      setSettingsSavedToast(true);
-      setTimeout(() => setSettingsSavedToast(false), 2500);
+  function flashSaveToast(message: string) {
+    setUndoData(null);
+    setSaveToast(message);
+    if (saveToastTimerRef.current !== null) {
+      window.clearTimeout(saveToastTimerRef.current);
+    }
+    saveToastTimerRef.current = window.setTimeout(() => {
+      setSaveToast('');
+    }, 3500);
+  }
+
+  function flashKmHighlight() {
+    setHighlightKmInherited(true);
+    if (kmHighlightTimerRef.current !== null) {
+      window.clearTimeout(kmHighlightTimerRef.current);
+    }
+    kmHighlightTimerRef.current = window.setTimeout(() => {
+      setHighlightKmInherited(false);
+    }, 2400);
+  }
+
+  function flashSettingsSaved() {
+    setHasUnsavedBikeDraft(false);
+    setSettingsSavedToast(true);
+    if (settingsSavedTimerRef.current !== null) {
+      window.clearTimeout(settingsSavedTimerRef.current);
+    }
+    settingsSavedTimerRef.current = window.setTimeout(() => {
+      setSettingsSavedToast(false);
+    }, 2500);
+  }
+
+  async function syncSettingsToSupabase(nextSettings: BikeSettings, showFeedback = true) {
+    if (showFeedback) {
+      flashSettingsSaved();
+    } else {
+      setHasUnsavedBikeDraft(false);
     }
     const client = getSupabaseClient();
     if (!client || !userId) return;
@@ -451,15 +480,38 @@ export default function App() {
       });
       if (error) {
         applyPendingSyncUpdate((prev) => markSettingsDirty(prev, userId));
-        setCloudErrorBanner(`Erro ao salvar configurações na nuvem: ${error.message}`);
+        setCloudErrorBanner(formatCloudSyncFailure());
       } else {
         applyPendingSyncUpdate((prev) => clearSettingsDirty(prev));
         setCloudErrorBanner('');
       }
-    } catch (err) {
+    } catch {
       applyPendingSyncUpdate((prev) => markSettingsDirty(prev, userId));
-      setCloudErrorBanner(`Erro ao salvar configurações na nuvem: ${getErrorMessage(err)}`);
+      setCloudErrorBanner(formatCloudSyncFailure());
     }
+  }
+
+  function commitBikeSettingsFromInputs() {
+    const parsedConsumption = parseFloat(fuelConsumptionInput.replace(',', '.'));
+    const parsedPrice = parseFloat(fuelPriceInput.replace(',', '.'));
+    const nextConsumption =
+      !Number.isNaN(parsedConsumption) && parsedConsumption > 0
+        ? parsedConsumption
+        : settings.fuel_consumption_km_l;
+    const nextPrice =
+      !Number.isNaN(parsedPrice) && parsedPrice > 0
+        ? parsedPrice
+        : settings.fuel_price_per_liter;
+
+    const next: BikeSettings = {
+      ...settings,
+      fuel_consumption_km_l: nextConsumption,
+      fuel_price_per_liter: nextPrice,
+    };
+    setSettings(next);
+    setFuelConsumptionInput(formatDecimalForInput(nextConsumption));
+    setFuelPriceInput(formatDecimalForInput(nextPrice));
+    void syncSettingsToSupabase(next, true);
   }
 
   async function fetchTelegramLinkStatus(
@@ -479,7 +531,7 @@ export default function App() {
 
       if (error) {
         if (!silentOnError) {
-          setTelegramError(`Não foi possível consultar o vínculo com o Telegram: ${error.message}`);
+          setTelegramError('Não foi possível conferir a conexão com o Telegram agora. Tente de novo.');
         }
         return { link: null, error: error.message };
       }
@@ -494,19 +546,18 @@ export default function App() {
         setConfirmTelegramDisconnect(false);
       }
       return { link: nextLink, error: null };
-    } catch (err) {
-      const msg = getErrorMessage(err);
+    } catch {
       if (!silentOnError) {
-        setTelegramError(`Erro ao consultar conexão com o Telegram: ${msg}`);
+        setTelegramError('Não deu para conferir o Telegram agora. Confira a internet e tente de novo.');
       }
-      return { link: null, error: msg };
+      return { link: null, error: 'network' };
     }
   }
 
   async function handleGenerateTelegramCode() {
     const client = getSupabaseClient();
     if (!client || !userId) {
-      setTelegramError('Entre na sua conta na nuvem antes de gerar um código de conexão.');
+      setTelegramError('Entre na sua conta antes de gerar o código de conexão.');
       return;
     }
 
@@ -539,8 +590,8 @@ export default function App() {
 
       setTelegramCode(code);
       setTelegramCodeExpiresAt(expiresAt);
-    } catch (err) {
-      setTelegramError(`Erro ao gerar código de conexão: ${getErrorMessage(err)}`);
+    } catch {
+      setTelegramError('Não deu para gerar o código agora. Confira a internet e tente de novo.');
     } finally {
       setTelegramLoading(false);
     }
@@ -553,9 +604,9 @@ export default function App() {
     if (ok) {
       setTelegramCopied(true);
       setTelegramError('');
-      window.setTimeout(() => setTelegramCopied(false), 2500);
+      window.setTimeout(() => setTelegramCopied(false), 2000);
     } else {
-      setTelegramError('Não foi possível copiar automaticamente. Copie o comando manualmente.');
+      setTelegramError('Não foi possível copiar automaticamente. Selecione e copie o comando acima.');
     }
   }
 
@@ -581,7 +632,7 @@ export default function App() {
           setTelegramInfo('Telegram conectado com sucesso!');
         } else {
           setTelegramInfo(
-            'Conexão ainda não detectada. Envie o comando acima para o bot no Telegram e tente verificar novamente.'
+            'Ainda não recebemos o comando no bot. Envie no Telegram e toque em verificar de novo.'
           );
         }
       }
@@ -611,8 +662,8 @@ export default function App() {
       setTelegramCopied(false);
       setConfirmTelegramDisconnect(false);
       setTelegramInfo('Telegram desconectado desta conta.');
-    } catch (err) {
-      setTelegramError(`Erro ao desconectar Telegram: ${getErrorMessage(err)}`);
+    } catch {
+      setTelegramError('Não deu para desconectar agora. Confira a internet e tente de novo.');
     } finally {
       setTelegramLoading(false);
     }
@@ -632,7 +683,7 @@ export default function App() {
         await fetchTelegramLinkStatus(uid, true);
         setAuthStatus({
           kind: 'warning',
-          text: 'Você possui alterações salvas apenas neste aparelho. Clique em "Subir para nuvem" para sincronizá-las.',
+          text: 'Você tem alterações só neste aparelho. Toque em “Subir para nuvem” para salvar tudo.',
         });
         return;
       }
@@ -654,7 +705,6 @@ export default function App() {
         throw new Error(firstErr.message);
       }
 
-      // Consulta status do vínculo Telegram sem quebrar o restante da sincronização
       await fetchTelegramLinkStatus(uid, true);
 
       const hasRemoteData =
@@ -681,7 +731,7 @@ export default function App() {
         });
         setAuthStatus({
           kind: 'info',
-          text: 'Conta conectada! Nenhum dado salvo na nuvem ainda — clique em "Subir para nuvem" para enviar seus dados.',
+          text: 'Conta conectada! Toque em “Subir para nuvem” para enviar os dados deste aparelho.',
         });
         return;
       }
@@ -752,8 +802,9 @@ export default function App() {
         );
 
         setSettings(merged.settings);
-        setFuelConsumptionInput(String(merged.settings.fuel_consumption_km_l));
-        setFuelPriceInput(String(merged.settings.fuel_price_per_liter));
+        setFuelConsumptionInput(formatDecimalForInput(merged.settings.fuel_consumption_km_l));
+        setFuelPriceInput(formatDecimalForInput(merged.settings.fuel_price_per_liter));
+        setHasUnsavedBikeDraft(false);
         setMaintenanceItems(merged.maintenanceItems);
         setDailyLogs(merged.dailyLogs);
         if (
@@ -771,13 +822,13 @@ export default function App() {
           applyPendingSyncUpdate(() => merged.pendingSync);
           setAuthStatus({
             kind: 'warning',
-            text: 'Dados da nuvem carregados preservando suas alterações locais. Clique em "Subir para nuvem" para enviar tudo.',
+            text: 'Dados da nuvem carregados sem apagar o que você lançou aqui. Toque em “Subir para nuvem” para enviar tudo.',
           });
         } else {
           applyPendingSyncUpdate(() => clearPendingSyncState(), false);
           setAuthStatus({
             kind: 'success',
-            text: 'Dados sincronizados da nuvem Supabase com sucesso!',
+            text: 'Tudo atualizado com a nuvem!',
           });
         }
         return;
@@ -785,8 +836,9 @@ export default function App() {
 
       if (remoteSettings) {
         setSettings(remoteSettings);
-        setFuelConsumptionInput(String(remoteSettings.fuel_consumption_km_l));
-        setFuelPriceInput(String(remoteSettings.fuel_price_per_liter));
+        setFuelConsumptionInput(formatDecimalForInput(remoteSettings.fuel_consumption_km_l));
+        setFuelPriceInput(formatDecimalForInput(remoteSettings.fuel_price_per_liter));
+        setHasUnsavedBikeDraft(false);
       }
 
       if (maintRes.data) {
@@ -807,12 +859,12 @@ export default function App() {
       applyPendingSyncUpdate(() => clearPendingSyncState(), false);
       setAuthStatus({
         kind: 'success',
-        text: 'Dados sincronizados da nuvem Supabase com sucesso!',
+        text: 'Tudo atualizado com a nuvem!',
       });
-    } catch (err) {
+    } catch {
       setAuthStatus({
         kind: 'error',
-        text: `Erro ao buscar dados da nuvem: ${getErrorMessage(err)}`,
+        text: 'Não deu para baixar seus dados agora. Confira a internet e tente de novo.',
       });
     } finally {
       setSyncing(false);
@@ -825,7 +877,7 @@ export default function App() {
     setSyncing(true);
     setAuthStatus({
       kind: 'info',
-      text: 'Enviando e sincronizando dados com o Supabase...',
+      text: 'Enviando seus dados para a nuvem…',
     });
     setCloudErrorBanner('');
     try {
@@ -838,7 +890,7 @@ export default function App() {
           .delete()
           .eq('user_id', userId)
           .in('id', pending.deleteMaintIds.map((id) => ensureValidUuid(id)));
-        if (maintDelErr) throw new Error(`Exclusão de peças: ${maintDelErr.message}`);
+        if (maintDelErr) throw maintDelErr;
       }
 
       if (pending.deleteLogIds.length > 0) {
@@ -847,7 +899,7 @@ export default function App() {
           .delete()
           .eq('user_id', userId)
           .in('id', pending.deleteLogIds.map((id) => ensureValidUuid(id)));
-        if (logsDelErr) throw new Error(`Exclusão de diário: ${logsDelErr.message}`);
+        if (logsDelErr) throw logsDelErr;
       }
 
       if (pending.deleteUnexpIds.length > 0) {
@@ -856,7 +908,7 @@ export default function App() {
           .delete()
           .eq('user_id', userId)
           .in('id', pending.deleteUnexpIds.map((id) => ensureValidUuid(id)));
-        if (unexpDelErr) throw new Error(`Exclusão de imprevistos: ${unexpDelErr.message}`);
+        if (unexpDelErr) throw unexpDelErr;
       }
 
       // 1. Upsert bike_settings
@@ -867,9 +919,9 @@ export default function App() {
         fuel_price_per_liter: settings.fuel_price_per_liter,
         updated_at: new Date().toISOString(),
       });
-      if (settingsErr) throw new Error(`Configurações: ${settingsErr.message}`);
+      if (settingsErr) throw settingsErr;
 
-      // 2. Upsert seguro de maintenance_items (sem apagar antes de validar o envio)
+      // 2. Upsert seguro de maintenance_items
       const normalizedMaint = maintenanceItems.map((m) => ({
         ...m,
         id: ensureValidUuid(m.id),
@@ -885,7 +937,7 @@ export default function App() {
           })),
           { onConflict: 'id' }
         );
-        if (maintUpsertErr) throw new Error(`Peças: ${maintUpsertErr.message}`);
+        if (maintUpsertErr) throw maintUpsertErr;
       }
 
       // 3. Upsert seguro de daily_logs
@@ -909,7 +961,7 @@ export default function App() {
           })),
           { onConflict: 'id' }
         );
-        if (logsUpsertErr) throw new Error(`Diário: ${logsUpsertErr.message}`);
+        if (logsUpsertErr) throw logsUpsertErr;
       }
 
       // 4. Upsert seguro de unexpected_expenses
@@ -928,17 +980,17 @@ export default function App() {
           })),
           { onConflict: 'id' }
         );
-        if (unexpUpsertErr) throw new Error(`Imprevistos: ${unexpUpsertErr.message}`);
+        if (unexpUpsertErr) throw unexpUpsertErr;
       }
 
       applyPendingSyncUpdate(() => clearPendingSyncState(), false);
       await pullFromSupabase(userId, true);
       setAuthStatus({
         kind: 'success',
-        text: 'Todos os dados locais foram salvos com segurança no Supabase!',
+        text: 'Tudo salvo na nuvem com segurança!',
       });
-    } catch (err) {
-      const msg = `Falha ao sincronizar: ${getErrorMessage(err)}`;
+    } catch {
+      const msg = 'Não deu para enviar para a nuvem agora. Confira a internet e tente de novo.';
       setAuthStatus({
         kind: 'error',
         text: msg,
@@ -988,7 +1040,6 @@ export default function App() {
     [unexpectedExpenses, logDate]
   );
 
-  // Evita exibir prejuízo negativo enganoso no card de preview quando KM e Valor ainda estão em branco (0)
   const hasActivePreviewInput = livePreviewLog.km_total > 0 || livePreviewLog.earnings > 0;
   const liveMetrics = useMemo(
     () =>
@@ -1006,8 +1057,26 @@ export default function App() {
   const maintCostPerKm = useMemo(() => calcMaintenanceCostPerKm(maintenanceItems), [maintenanceItems]);
   const totalFixedCostPerKm = fuelCostPerKm + maintCostPerKm;
 
-  function triggerUndoBanner(payload: UndoPayload) {
-    setUndoData(payload);
+  function triggerUndoBanner(payload: Omit<UndoPayload, 'toastId'>) {
+    setSaveToast('');
+    setUndoData({ ...payload, toastId: Date.now() });
+  }
+
+  function handleClearDemoData() {
+    setDailyLogs([]);
+    setUnexpectedExpenses([]);
+    setEditingMainLogId(null);
+    setLogDate(getLocalTodayStr());
+    setKmStart('');
+    setKmEnd('');
+    setEarnings('');
+    setStartTime('');
+    setEndTime('');
+    setShowTimes(false);
+    setFormError('');
+    setConfirmDeleteId(null);
+    setUndoData(null);
+    flashSaveToast('Pronto! App zerado para seus primeiros fechamentos.');
   }
 
   async function handleUndoDelete() {
@@ -1045,10 +1114,8 @@ export default function App() {
           if (error) throw error;
           applyPendingSyncUpdate((prev) => clearItemUpsert(prev, 'log', normalizedLog.id));
           setCloudErrorBanner('');
-        } catch (err) {
-          setCloudErrorBanner(
-            `Lançamento restaurado no aparelho, mas falhou ao restaurar na nuvem: ${getErrorMessage(err)}`
-          );
+        } catch {
+          setCloudErrorBanner(formatCloudSyncFailure());
         }
       }
     } else if (payload.kind === 'maint') {
@@ -1076,10 +1143,8 @@ export default function App() {
           if (error) throw error;
           applyPendingSyncUpdate((prev) => clearItemUpsert(prev, 'maint', normalizedItem.id));
           setCloudErrorBanner('');
-        } catch (err) {
-          setCloudErrorBanner(
-            `Peça restaurada no aparelho, mas falhou ao restaurar na nuvem: ${getErrorMessage(err)}`
-          );
+        } catch {
+          setCloudErrorBanner(formatCloudSyncFailure());
         }
       }
     } else if (payload.kind === 'unexp') {
@@ -1107,16 +1172,14 @@ export default function App() {
           if (error) throw error;
           applyPendingSyncUpdate((prev) => clearItemUpsert(prev, 'unexp', normalizedExp.id));
           setCloudErrorBanner('');
-        } catch (err) {
-          setCloudErrorBanner(
-            `Imprevisto restaurado no aparelho, mas falhou ao restaurar na nuvem: ${getErrorMessage(err)}`
-          );
+        } catch {
+          setCloudErrorBanner(formatCloudSyncFailure());
         }
       }
     }
   }
 
-  // Carregar um lançamento no formulário principal para edição
+  // Edição unificada: carrega lançamento no card principal de Lançar
   function startEditInMainForm(log: DailyLog, scrollToTop = true) {
     setEditingMainLogId(log.id);
     setLogDate(log.log_date);
@@ -1125,18 +1188,24 @@ export default function App() {
     setKmEnd(String(log.km_end));
     setStartTime(log.start_time || '');
     setEndTime(log.end_time || '');
+    setShowTimes(Boolean(log.start_time || log.end_time));
     setFormError('');
-    setSaveToast('');
-    setActiveTab('lancar');
+    setConfirmDeleteId(null);
+    setLastMainTab('lancar');
+    setActiveView('lancar');
     if (scrollToTop) {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const prefersReducedMotion =
+        typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
     }
   }
 
-  // Ao selecionar uma data no formulário: se já houver registro salvo nesse dia, puxa os dados como edição
+  // Ao trocar a data: se já houver registro nesse dia, carrega em modo edição
   function handleMainDateChange(newDate: string) {
+    if (!newDate) return;
     setFormError('');
-    setSaveToast('');
     const existingForDate = dailyLogs.find((item) => item.log_date === newDate);
     if (existingForDate) {
       startEditInMainForm(existingForDate, false);
@@ -1147,42 +1216,53 @@ export default function App() {
         setEarnings('');
         setKmStart(latestKmEnd > 0 ? String(latestKmEnd) : '');
         setKmEnd('');
-        setStartTime(DEFAULT_START_TIME);
+        setStartTime('');
         setEndTime('');
+        setShowTimes(false);
       }
     }
   }
 
-  function cancelMainFormEdit() {
+  function cancelMainFormEdit(overrideLatestKm?: number) {
+    const nextKm = overrideLatestKm !== undefined ? overrideLatestKm : latestKmEnd;
     setEditingMainLogId(null);
-    setLogDate(todayStr);
+    setLogDate(getLocalTodayStr());
     setEarnings('');
-    setKmStart(latestKmEnd > 0 ? String(latestKmEnd) : '');
+    setKmStart(nextKm > 0 ? String(nextKm) : '');
     setKmEnd('');
-    setStartTime(DEFAULT_START_TIME);
+    setStartTime('');
     setEndTime('');
+    setShowTimes(false);
     setFormError('');
   }
 
-  // Adicionar ou atualizar lançamento diário no formulário principal
+  // Adicionar ou atualizar fechamento do dia
   async function handleAddDailyLog(e: React.FormEvent) {
     e.preventDefault();
     setFormError('');
 
+    if (!logDate) {
+      setFormError('Escolha a data do fechamento.');
+      document.getElementById('log-date')?.focus();
+      return;
+    }
+
+    const parsedEarnings = evaluateEarningsExpression(earnings);
+    if (parsedEarnings.status !== 'valid' || parsedEarnings.value === null) {
+      setFormError(parsedEarnings.error || 'Informe quanto você ganhou (0 ou maior).');
+      document.getElementById('log-earnings')?.focus();
+      return;
+    }
+
     const start = parseFloat(kmStart.replace(',', '.'));
     const end = parseFloat(kmEnd.replace(',', '.'));
-    const parsedEarnings = evaluateEarningsExpression(earnings);
-
-    if (parsedEarnings.status !== 'valid' || parsedEarnings.value === null) {
-      setFormError(parsedEarnings.error || 'Informe um valor obtido válido (0 ou maior).');
+    if (Number.isNaN(start) || Number.isNaN(end) || end <= start) {
+      setFormError('O KM final precisa ser maior que o KM inicial. Confira o odômetro.');
+      document.getElementById('log-km-end')?.focus();
       return;
     }
+
     const val = parsedEarnings.value;
-    if (isNaN(start) || isNaN(end) || end <= start) {
-      setFormError('O KM Final deve ser maior que o KM Inicial.');
-      return;
-    }
-
     const totalKm = Number((end - start).toFixed(1));
     const existingLog = editingMainLogId
       ? dailyLogs.find((item) => item.id === editingMainLogId)
@@ -1214,22 +1294,25 @@ export default function App() {
     const wasEditing = Boolean(targetId);
     setEditingMainLogId(null);
 
-    // Próximo lançamento volta para a data de hoje e puxa o maior KM Final como sugestão de KM Inicial
-    setLogDate(todayStr);
+    // Próximo fechamento volta para hoje com KM inicial herdando o último KM final
+    setLogDate(getLocalTodayStr());
     const nextLatestKm = updated.length > 0 && updated[0].km_end > 0 ? updated[0].km_end : end;
     setKmStart(String(nextLatestKm));
     setKmEnd('');
     setEarnings('');
-    setStartTime(DEFAULT_START_TIME);
+    setStartTime('');
     setEndTime('');
-    setSaveToast(
-      wasEditing
-        ? 'Alterações salvas com sucesso!'
-        : 'Dia registrado! O KM final já foi preenchido como KM inicial do próximo.'
-    );
-    setTimeout(() => setSaveToast(''), 3500);
+    setShowTimes(false);
 
-    // Se estiver logado no Supabase, faz upsert com o mesmo UUID
+    if (!wasEditing) {
+      flashKmHighlight();
+    }
+    flashSaveToast(
+      wasEditing
+        ? 'Alterações salvas!'
+        : 'Fechamento salvo! KM final pronto pro próximo dia.'
+    );
+
     const client = getSupabaseClient();
     if (client && userId) {
       try {
@@ -1249,108 +1332,30 @@ export default function App() {
           { onConflict: 'id' }
         );
         if (error) {
-          setCloudErrorBanner(`Salvo no aparelho, mas falhou na nuvem: ${error.message}`);
+          setCloudErrorBanner(formatCloudSyncFailure());
         } else {
           applyPendingSyncUpdate((prev) => clearItemUpsert(prev, 'log', savedLog.id));
           setCloudErrorBanner('');
         }
-      } catch (err) {
-        setCloudErrorBanner(`Salvo no aparelho, mas falhou na nuvem: ${getErrorMessage(err)}`);
-      }
-    }
-  }
-
-  // Edição inline de registro no Histórico
-  function startInlineHistoryEdit(log: DailyLog) {
-    setHistEditId(log.id);
-    setHistEditDate(log.log_date);
-    setHistEditEarnings(formatEarningsInputValue(log.earnings));
-    setHistEditKmStart(String(log.km_start));
-    setHistEditKmEnd(String(log.km_end));
-    setHistEditStartTime(log.start_time || '');
-    setHistEditEndTime(log.end_time || '');
-    setHistEditError('');
-    setConfirmDeleteId(null);
-  }
-
-  async function handleSaveInlineHistoryEdit(e: React.FormEvent, originalLog: DailyLog) {
-    e.preventDefault();
-    setHistEditError('');
-    const start = parseFloat(histEditKmStart.replace(',', '.'));
-    const end = parseFloat(histEditKmEnd.replace(',', '.'));
-    const parsedEarnings = evaluateEarningsExpression(histEditEarnings);
-
-    if (parsedEarnings.status !== 'valid' || parsedEarnings.value === null) {
-      setHistEditError(parsedEarnings.error || 'Informe um valor obtido válido (0 ou maior).');
-      return;
-    }
-    const val = parsedEarnings.value;
-    if (isNaN(start) || isNaN(end) || end <= start) {
-      setHistEditError('O KM Final deve ser maior que o KM Inicial.');
-      return;
-    }
-
-    const updatedLog: DailyLog = {
-      ...originalLog,
-      id: ensureValidUuid(originalLog.id),
-      log_date: histEditDate,
-      earnings: val,
-      km_start: start,
-      km_end: end,
-      km_total: Number((end - start).toFixed(1)),
-      start_time: histEditStartTime,
-      end_time: histEditEndTime,
-    };
-
-    const nextLogs = sortDailyLogsDesc(
-      dailyLogs.map((item) => (item.id === originalLog.id ? updatedLog : item))
-    );
-    setDailyLogs(nextLogs);
-    applyPendingSyncUpdate((prev) => markItemUpsert(prev, 'log', updatedLog.id, userId));
-    setHistEditId(null);
-
-    if (!editingMainLogId && !kmEnd && !earnings && nextLogs.length > 0 && nextLogs[0].km_end > 0) {
-      setKmStart(String(nextLogs[0].km_end));
-    }
-
-    const client = getSupabaseClient();
-    if (client && userId) {
-      try {
-        const { error } = await client.from('daily_logs').upsert(
-          {
-            id: updatedLog.id,
-            user_id: userId,
-            log_date: updatedLog.log_date,
-            earnings: updatedLog.earnings,
-            km_start: updatedLog.km_start,
-            km_end: updatedLog.km_end,
-            km_total: updatedLog.km_total,
-            start_time: updatedLog.start_time || null,
-            end_time: updatedLog.end_time || null,
-            notes: updatedLog.notes || null,
-          },
-          { onConflict: 'id' }
-        );
-        if (error) {
-          setCloudErrorBanner(`Edição salva no aparelho, mas falhou na nuvem: ${error.message}`);
-        } else {
-          applyPendingSyncUpdate((prev) => clearItemUpsert(prev, 'log', updatedLog.id));
-          setCloudErrorBanner('');
-        }
-      } catch (err) {
-        setCloudErrorBanner(`Edição salva no aparelho, mas falhou na nuvem: ${getErrorMessage(err)}`);
+      } catch {
+        setCloudErrorBanner(formatCloudSyncFailure());
       }
     }
   }
 
   async function handleDeleteLog(log: DailyLog) {
     const normalizedId = ensureValidUuid(log.id);
-    setDailyLogs((prev) => prev.filter((item) => item.id !== log.id));
+    const remainingLogs = sortDailyLogsDesc(dailyLogs.filter((item) => item.id !== log.id));
+    setDailyLogs(remainingLogs);
     applyPendingSyncUpdate((prev) => markItemDelete(prev, 'log', normalizedId, userId));
     setConfirmDeleteId(null);
+    if (editingMainLogId === log.id) {
+      const nextLatestKm = remainingLogs.find((item) => item.km_end > 0)?.km_end ?? 0;
+      cancelMainFormEdit(nextLatestKm);
+    }
     triggerUndoBanner({
       kind: 'log',
-      label: `Dia ${formatDateBR(log.log_date)} (${formatBRL(log.earnings)})`,
+      message: `Dia ${formatDateShort(log.log_date)} excluído`,
       item: log,
     });
 
@@ -1365,15 +1370,13 @@ export default function App() {
         if (error) throw error;
         applyPendingSyncUpdate((prev) => clearItemDelete(prev, 'log', normalizedId));
         setCloudErrorBanner('');
-      } catch (err) {
-        setCloudErrorBanner(
-          `Lançamento excluído no aparelho, mas falhou ao excluir na nuvem: ${getErrorMessage(err)}`
-        );
+      } catch {
+        setCloudErrorBanner(formatCloudSyncFailure());
       }
     }
   }
 
-  // Formulário de Nova Peça / Manutenção Preventiva
+  // Formulário de Nova Peça
   const [newMaintName, setNewMaintName] = useState('');
   const [newMaintCost, setNewMaintCost] = useState('');
   const [newMaintDuration, setNewMaintDuration] = useState('');
@@ -1385,7 +1388,14 @@ export default function App() {
     const cost = parseFloat(newMaintCost.replace(',', '.')) || 0;
     const duration = parseFloat(newMaintDuration.replace(',', '.')) || 0;
     if (!newMaintName.trim() || cost <= 0 || duration <= 0) {
-      setMaintFormError('Preencha o nome da peça, valor maior que zero e duração em KM.');
+      setMaintFormError('Informe o nome da peça, valor maior que zero e quantos km ela dura.');
+      if (!newMaintName.trim()) {
+        document.getElementById('new-maint-name')?.focus();
+      } else if (cost <= 0) {
+        document.getElementById('new-maint-cost')?.focus();
+      } else {
+        document.getElementById('new-maint-duration')?.focus();
+      }
       return;
     }
 
@@ -1416,13 +1426,13 @@ export default function App() {
           { onConflict: 'id' }
         );
         if (error) {
-          setCloudErrorBanner(`Peça salva no aparelho, mas falhou na nuvem: ${error.message}`);
+          setCloudErrorBanner(formatCloudSyncFailure());
         } else {
           applyPendingSyncUpdate((prev) => clearItemUpsert(prev, 'maint', item.id));
           setCloudErrorBanner('');
         }
-      } catch (err) {
-        setCloudErrorBanner(`Peça salva no aparelho, mas falhou na nuvem: ${getErrorMessage(err)}`);
+      } catch {
+        setCloudErrorBanner(formatCloudSyncFailure());
       }
     }
   }
@@ -1430,8 +1440,8 @@ export default function App() {
   function startInlineMaintEdit(item: MaintenanceItem) {
     setMaintEditId(item.id);
     setMaintEditName(item.name);
-    setMaintEditCost(String(item.cost));
-    setMaintEditDuration(String(item.duration_km));
+    setMaintEditCost(formatDecimalForInput(item.cost));
+    setMaintEditDuration(formatDecimalForInput(item.duration_km));
     setMaintEditError('');
     setConfirmDeleteId(null);
   }
@@ -1442,7 +1452,7 @@ export default function App() {
     const cost = parseFloat(maintEditCost.replace(',', '.')) || 0;
     const duration = parseFloat(maintEditDuration.replace(',', '.')) || 0;
     if (!maintEditName.trim() || cost <= 0 || duration <= 0) {
-      setMaintEditError('Informe nome, valor maior que zero e duração em KM.');
+      setMaintEditError('Informe nome, valor maior que zero e quantos km ela dura.');
       return;
     }
 
@@ -1471,13 +1481,13 @@ export default function App() {
           { onConflict: 'id' }
         );
         if (error) {
-          setCloudErrorBanner(`Edição salva no aparelho, mas falhou na nuvem: ${error.message}`);
+          setCloudErrorBanner(formatCloudSyncFailure());
         } else {
           applyPendingSyncUpdate((prev) => clearItemUpsert(prev, 'maint', updated.id));
           setCloudErrorBanner('');
         }
-      } catch (err) {
-        setCloudErrorBanner(`Edição salva no aparelho, mas falhou na nuvem: ${getErrorMessage(err)}`);
+      } catch {
+        setCloudErrorBanner(formatCloudSyncFailure());
       }
     }
   }
@@ -1489,7 +1499,7 @@ export default function App() {
     setConfirmDeleteId(null);
     triggerUndoBanner({
       kind: 'maint',
-      label: `Peça "${item.name}" (${formatBRL(item.cost)})`,
+      message: `Peça “${item.name}” excluída`,
       item,
     });
 
@@ -1504,15 +1514,13 @@ export default function App() {
         if (error) throw error;
         applyPendingSyncUpdate((prev) => clearItemDelete(prev, 'maint', normalizedId));
         setCloudErrorBanner('');
-      } catch (err) {
-        setCloudErrorBanner(
-          `Peça excluída no aparelho, mas falhou ao excluir na nuvem: ${getErrorMessage(err)}`
-        );
+      } catch {
+        setCloudErrorBanner(formatCloudSyncFailure());
       }
     }
   }
 
-  // Formulário de Gasto Inesperado (Peça quebrada / Imprevisto)
+  // Formulário de Imprevistos
   const [unexpDate, setUnexpDate] = useState(todayStr);
   const [unexpDesc, setUnexpDesc] = useState('');
   const [unexpAmount, setUnexpAmount] = useState('');
@@ -1522,8 +1530,18 @@ export default function App() {
     e.preventDefault();
     setUnexpFormError('');
     const amount = parseFloat(unexpAmount.replace(',', '.')) || 0;
+    if (!unexpDate) {
+      setUnexpFormError('Escolha a data do imprevisto.');
+      document.getElementById('unexp-date')?.focus();
+      return;
+    }
     if (!unexpDesc.trim() || amount <= 0) {
-      setUnexpFormError('Informe a descrição do imprevisto e um valor maior que zero.');
+      setUnexpFormError('Informe o que aconteceu e um valor maior que zero.');
+      if (amount <= 0) {
+        document.getElementById('unexp-amount')?.focus();
+      } else {
+        document.getElementById('unexp-desc')?.focus();
+      }
       return;
     }
 
@@ -1553,13 +1571,13 @@ export default function App() {
           { onConflict: 'id' }
         );
         if (error) {
-          setCloudErrorBanner(`Imprevisto salvo no aparelho, mas falhou na nuvem: ${error.message}`);
+          setCloudErrorBanner(formatCloudSyncFailure());
         } else {
           applyPendingSyncUpdate((prev) => clearItemUpsert(prev, 'unexp', exp.id));
           setCloudErrorBanner('');
         }
-      } catch (err) {
-        setCloudErrorBanner(`Imprevisto salvo no aparelho, mas falhou na nuvem: ${getErrorMessage(err)}`);
+      } catch {
+        setCloudErrorBanner(formatCloudSyncFailure());
       }
     }
   }
@@ -1568,7 +1586,7 @@ export default function App() {
     setUnexpEditId(exp.id);
     setUnexpEditDate(exp.expense_date);
     setUnexpEditDesc(exp.description);
-    setUnexpEditAmount(String(exp.amount));
+    setUnexpEditAmount(formatDecimalForInput(exp.amount));
     setUnexpEditError('');
     setConfirmDeleteId(null);
   }
@@ -1577,6 +1595,10 @@ export default function App() {
     e.preventDefault();
     setUnexpEditError('');
     const amount = parseFloat(unexpEditAmount.replace(',', '.')) || 0;
+    if (!unexpEditDate) {
+      setUnexpEditError('Escolha a data do imprevisto.');
+      return;
+    }
     if (!unexpEditDesc.trim() || amount <= 0) {
       setUnexpEditError('Preencha a descrição e um valor maior que zero.');
       return;
@@ -1607,13 +1629,13 @@ export default function App() {
           { onConflict: 'id' }
         );
         if (error) {
-          setCloudErrorBanner(`Edição salva no aparelho, mas falhou na nuvem: ${error.message}`);
+          setCloudErrorBanner(formatCloudSyncFailure());
         } else {
           applyPendingSyncUpdate((prev) => clearItemUpsert(prev, 'unexp', updated.id));
           setCloudErrorBanner('');
         }
-      } catch (err) {
-        setCloudErrorBanner(`Edição salva no aparelho, mas falhou na nuvem: ${getErrorMessage(err)}`);
+      } catch {
+        setCloudErrorBanner(formatCloudSyncFailure());
       }
     }
   }
@@ -1625,7 +1647,7 @@ export default function App() {
     setConfirmDeleteId(null);
     triggerUndoBanner({
       kind: 'unexp',
-      label: `Imprevisto "${exp.description}" (${formatBRL(exp.amount)})`,
+      message: `Imprevisto “${exp.description}” excluído`,
       item: exp,
     });
 
@@ -1640,15 +1662,13 @@ export default function App() {
         if (error) throw error;
         applyPendingSyncUpdate((prev) => clearItemDelete(prev, 'unexp', normalizedId));
         setCloudErrorBanner('');
-      } catch (err) {
-        setCloudErrorBanner(
-          `Imprevisto excluído no aparelho, mas falhou ao excluir na nuvem: ${getErrorMessage(err)}`
-        );
+      } catch {
+        setCloudErrorBanner(formatCloudSyncFailure());
       }
     }
   }
 
-  // Filtro de mês no histórico
+  // Filtro de mês no Histórico (PERSISTENTE durante a sessão — sem reset ao trocar de aba!)
   const currentMonth = todayStr.slice(0, 7);
 
   const availableMonths = useMemo(() => {
@@ -1663,18 +1683,11 @@ export default function App() {
 
   const [selectedMonth, setSelectedMonth] = useState<string>(currentMonth);
 
-  useEffect(() => {
-    if (activeTab === 'historico') {
-      setSelectedMonth(getLocalTodayStr().slice(0, 7));
-    }
-  }, [activeTab]);
-
   const filteredLogs = useMemo(() => {
     if (selectedMonth === 'all') return sortedDailyLogs;
     return sortedDailyLogs.filter((l) => l.log_date.startsWith(selectedMonth));
   }, [sortedDailyLogs, selectedMonth]);
 
-  // Resumo geral do período selecionado (avgGrossPerHour considera apenas dias com hoursWorked > 0)
   const summaryStats = useMemo(
     () =>
       calculatePeriodSummary(
@@ -1687,14 +1700,40 @@ export default function App() {
     [filteredLogs, settings, maintenanceItems, unexpectedExpenses, selectedMonth]
   );
 
-  // Autenticação Supabase
+  // Autenticação na nuvem com mensagens traduzidas para pt-BR humano
   async function handleSupabaseAuth(e: React.FormEvent) {
     e.preventDefault();
+    const trimmedEmail = authEmailInput.trim();
+    if (!trimmedEmail || !trimmedEmail.includes('@')) {
+      setAuthStatus({
+        kind: 'error',
+        text: 'Confira se o e-mail foi digitado certinho.',
+      });
+      document.getElementById('auth-email')?.focus();
+      return;
+    }
+    if (!authPasswordInput) {
+      setAuthStatus({
+        kind: 'error',
+        text: 'Digite sua senha para continuar.',
+      });
+      document.getElementById('auth-password')?.focus();
+      return;
+    }
+    if (authMode === 'signup' && authPasswordInput.length < 8) {
+      setAuthStatus({
+        kind: 'error',
+        text: 'A senha precisa ter pelo menos 8 caracteres.',
+      });
+      document.getElementById('auth-password')?.focus();
+      return;
+    }
+
     const client = getSupabaseClient();
     if (!client) {
       setAuthStatus({
         kind: 'warning',
-        text: 'Sincronização em nuvem indisponível: configure VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY.',
+        text: 'A nuvem está desativada neste endereço. Seus dados continuam salvos neste aparelho.',
       });
       return;
     }
@@ -1716,7 +1755,7 @@ export default function App() {
           setUserId(null);
           setAuthStatus({
             kind: 'warning',
-            text: 'Não foi possível iniciar sessão ativa. Confirme seu e-mail e tente novamente.',
+            text: 'Confirme seu e-mail no link que enviamos antes de entrar.',
           });
         }
       } else {
@@ -1741,28 +1780,28 @@ export default function App() {
           });
           setAuthStatus({
             kind: 'success',
-            text: 'Conta criada e conectada! Clique em "Subir para nuvem" para salvar seus dados.',
+            text: 'Conta criada! Toque em “Subir para nuvem” para guardar seus dados.',
           });
         } else if (data.user) {
           setUserEmail(null);
           setUserId(null);
           setAuthStatus({
             kind: 'warning',
-            text: 'Cadastro criado! Verifique sua caixa de entrada e confirme seu e-mail antes de fazer login.',
+            text: 'Conta criada! Confira sua caixa de entrada e clique no link para confirmar seu e-mail.',
           });
         } else {
           setUserEmail(null);
           setUserId(null);
           setAuthStatus({
             kind: 'warning',
-            text: 'Não foi possível concluir o cadastro agora. Tente novamente.',
+            text: 'Não foi possível criar sua conta agora. Tente novamente.',
           });
         }
       }
     } catch (err) {
       setAuthStatus({
         kind: 'error',
-        text: `Erro: ${getErrorMessage(err)}`,
+        text: formatAuthError(err),
       });
     } finally {
       setSyncing(false);
@@ -1770,20 +1809,20 @@ export default function App() {
   }
 
   async function handleLogout() {
-    let signOutError: string | null = null;
+    let hadSignOutError = false;
     const client = getSupabaseClient();
     if (client) {
       try {
         const { error } = await client.auth.signOut();
         if (error) {
-          signOutError = error.message;
+          hadSignOutError = true;
         }
-      } catch (err) {
-        signOutError = getErrorMessage(err);
+      } catch {
+        hadSignOutError = true;
       }
     }
 
-    // Limpa todas as chaves do MotoLucro (atuais e legadas) do localStorage
+    // Limpa todas as chaves do MotoLucro do aparelho
     localStorage.removeItem(LS_SETTINGS_KEY);
     localStorage.removeItem(LS_MAINT_KEY);
     localStorage.removeItem(LS_LOGS_KEY);
@@ -1792,7 +1831,6 @@ export default function App() {
     localStorage.removeItem(LS_LEGACY_SUPABASE_ANON_KEY);
     applyPendingSyncUpdate(() => clearPendingSyncState(), false);
 
-    // Impede os effects de regravarem os dados demo logo após a limpeza
     skipPersistRef.current = {
       settings: true,
       maint: true,
@@ -1807,7 +1845,6 @@ export default function App() {
     const demoLatestKm = demoLogs.find((l) => l.km_end > 0)?.km_end ?? 0;
     const freshToday = getLocalTodayStr();
 
-    // Reseta todo o estado React para o estado demo limpo
     setUserEmail(null);
     setUserId(null);
     setAuthEmailInput('');
@@ -1825,8 +1862,9 @@ export default function App() {
     setCopiedTelegramExample(null);
 
     setSettings(demoSettings);
-    setFuelConsumptionInput(String(demoSettings.fuel_consumption_km_l));
-    setFuelPriceInput(String(demoSettings.fuel_price_per_liter));
+    setFuelConsumptionInput(formatDecimalForInput(demoSettings.fuel_consumption_km_l));
+    setFuelPriceInput(formatDecimalForInput(demoSettings.fuel_price_per_liter));
+    setHasUnsavedBikeDraft(false);
     setSettingsSavedToast(false);
 
     setMaintenanceItems(demoMaintenance);
@@ -1842,19 +1880,11 @@ export default function App() {
     setKmStart(demoLatestKm > 0 ? String(demoLatestKm) : '');
     setKmEnd('');
     setEarnings('');
-    setStartTime(DEFAULT_START_TIME);
+    setStartTime('');
     setEndTime('');
+    setShowTimes(false);
     setFormError('');
     setSaveToast('');
-
-    setHistEditId(null);
-    setHistEditDate('');
-    setHistEditEarnings('');
-    setHistEditKmStart('');
-    setHistEditKmEnd('');
-    setHistEditStartTime('');
-    setHistEditEndTime('');
-    setHistEditError('');
 
     setMaintEditId(null);
     setMaintEditName('');
@@ -1876,30 +1906,17 @@ export default function App() {
     setUnexpAmount('');
     setUnexpFormError('');
 
-    if (signOutError) {
+    if (hadSignOutError) {
       setAuthStatus({
         kind: 'warning',
-        text: `Dados locais limpos, mas houve falha ao encerrar sessão na nuvem: ${signOutError}`,
+        text: 'Dados removidos deste aparelho, mas houve instabilidade ao encerrar a sessão na nuvem.',
       });
     } else {
       setAuthStatus({
         kind: 'info',
-        text: 'Sessão encerrada e dados da conta removidos deste aparelho.',
+        text: 'Você saiu da conta e os dados dela foram limpos deste aparelho.',
       });
     }
-  }
-
-  function handleTopbarPushCta() {
-    if (userEmail && userId) {
-      void pushAllToSupabase();
-      return;
-    }
-    setActiveTab('nuvem');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    setAuthStatus({
-      kind: 'warning',
-      text: 'Entre ou crie sua conta abaixo para subir suas alterações locais para a nuvem.',
-    });
   }
 
   function handleExportBackup() {
@@ -1919,172 +1936,67 @@ export default function App() {
     URL.revokeObjectURL(url);
   }
 
-  const authStatusClasses: Record<AuthStatusKind, string> = {
-    success: 'bg-emerald-950/40 border-emerald-500/40 text-emerald-300',
-    info: 'bg-sky-950/40 border-sky-500/30 text-sky-200',
-    warning: 'bg-amber-950/50 border-amber-500/40 text-amber-200',
-    error: 'bg-rose-950/60 border-rose-500/40 text-rose-200',
-  };
+  function handleSelectBottomTab(tab: MainTabType) {
+    setConfirmDeleteId(null);
+    if (tab === 'custos') {
+      setCostsSubTab('imprevistos');
+    }
+    setLastMainTab(tab);
+    setActiveView(tab);
+  }
+
+  function handleOpenMotoCostsFromHeader() {
+    setConfirmDeleteId(null);
+    setCostsSubTab('moto');
+    setLastMainTab('custos');
+    setActiveView('custos');
+  }
+
+  function handleOpenAccountFromHeader() {
+    setConfirmDeleteId(null);
+    setActiveView('conta');
+  }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 pb-24">
-      {/* Top Bar */}
-      <header className="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-3">
-        <div className="max-w-3xl mx-auto flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-10 h-10 shrink-0 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-              <Bike className="w-6 h-6" aria-hidden="true" />
-            </div>
-            <div className="min-w-0">
-              <h1 className="font-bold text-lg leading-tight tracking-tight text-white flex flex-wrap items-center gap-2">
-                <span>MotoLucro</span>
-                <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-800 text-emerald-400 border border-slate-700">
-                  {formatBRL(totalFixedCostPerKm)}/km custo
-                </span>
-              </h1>
-              <p className="text-xs text-slate-400 truncate">
-                Combustível: {formatPerKm(fuelCostPerKm)}/km • Manutenção: {formatPerKm(maintCostPerKm)}/km
-              </p>
-            </div>
-          </div>
+    <div className="min-h-screen bg-base text-primary pb-[calc(5.25rem+env(safe-area-inset-bottom))]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:min-h-[44px] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-action-primary focus:text-action-primary-text focus:font-bold focus:text-sm focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-action-primary"
+      >
+        Pular para o conteúdo
+      </a>
 
-          <button
-            type="button"
-            onClick={() => setActiveTab('nuvem')}
-            aria-label={
-              syncing
-                ? 'Sincronizando com a nuvem'
-                : hasPendingLocalChanges
-                ? `${pendingCount} ${pendingCount === 1 ? 'alteração pendente apenas no aparelho' : 'alterações pendentes apenas no aparelho'}. Abrir Minha Conta`
-                : userEmail
-                ? 'Dados sincronizados com a nuvem. Abrir Minha Conta'
-                : 'Abrir Minha Conta'
-            }
-            className={`shrink-0 flex items-center gap-1.5 text-xs font-medium px-2.5 sm:px-3 py-1.5 rounded-lg border transition ${
-              syncing
-                ? 'bg-sky-500/15 border-sky-500/40 text-sky-300'
-                : hasPendingLocalChanges
-                ? 'bg-amber-500/15 border-amber-500/40 text-amber-300 hover:bg-amber-500/20'
-                : userEmail
-                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                : 'bg-slate-800/80 border-slate-700 text-slate-300 hover:bg-slate-800'
-            }`}
-          >
-            {syncing ? (
-              <>
-                <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" aria-hidden="true" />
-                <span>Sincronizando...</span>
-              </>
-            ) : hasPendingLocalChanges ? (
-              <>
-                <CloudOff className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>Local • {pendingCount}</span>
-              </>
-            ) : userEmail ? (
-              <>
-                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>Sincronizado</span>
-              </>
-            ) : (
-              <>
-                <User className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>Minha Conta</span>
-              </>
-            )}
-          </button>
-        </div>
+      <AppHeader
+        totalFixedCostPerKm={totalFixedCostPerKm}
+        resolvedTheme={resolvedTheme}
+        onToggleTheme={toggleTheme}
+        onOpenMotoCosts={handleOpenMotoCostsFromHeader}
+        onOpenAccount={handleOpenAccountFromHeader}
+        isAccountOpen={activeView === 'conta'}
+        userEmail={userEmail}
+        userId={userId}
+        syncing={syncing}
+        hasPendingLocalChanges={hasPendingLocalChanges}
+        pendingCount={pendingCount}
+        onSyncNow={() => void pushAllToSupabase()}
+      />
 
-        {hasPendingLocalChanges && !syncing && (
-          <div
-            role="status"
-            aria-live="polite"
-            className="max-w-3xl mx-auto border-t border-amber-500/20 pt-2 mt-2 flex items-center justify-between gap-2"
-          >
-            <div className="flex items-center gap-2 min-w-0 text-xs text-amber-200">
-              <span
-                className="w-2 h-2 rounded-full bg-amber-400 shrink-0 animate-pulse"
-                aria-hidden="true"
-              />
-              <span
-                className="truncate font-medium sm:hidden"
-                title={
-                  pendingCount === 1
-                    ? '1 alteração salva apenas neste aparelho (localStorage)'
-                    : `${pendingCount} alterações salvas apenas neste aparelho (localStorage)`
-                }
-              >
-                {pendingCount === 1
-                  ? '1 alteração no aparelho'
-                  : `${pendingCount} alterações no aparelho`}
-              </span>
-              <span className="truncate font-medium hidden sm:inline">
-                {pendingCount === 1
-                  ? '1 alteração salva apenas neste aparelho (localStorage)'
-                  : `${pendingCount} alterações salvas apenas neste aparelho (localStorage)`}
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleTopbarPushCta}
-              className="shrink-0 flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 active:scale-[0.99] text-slate-950 shadow-sm transition"
-            >
-              <UploadCloud className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>Subir para nuvem</span>
-            </button>
-          </div>
-        )}
-      </header>
-
-      {/* Banner de Desfazer Exclusão (Undo) */}
-      {undoData && (
-        <div className="max-w-3xl mx-auto px-4 pt-3">
-          <div
-            role="status"
-            className="bg-slate-900 border border-amber-500/40 rounded-xl px-4 py-2.5 flex items-center justify-between gap-3 shadow-lg"
-          >
-            <span className="text-xs text-slate-200">
-              Excluído: <strong className="text-white">{undoData.label}</strong>
-            </span>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={handleUndoDelete}
-                className="flex items-center gap-1 text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 px-3 py-1.5 rounded-lg transition"
-              >
-                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /> Desfazer
-              </button>
-              <button
-                type="button"
-                onClick={() => setUndoData(null)}
-                className="p-1 text-slate-400 hover:text-slate-200"
-                title="Fechar aviso"
-                aria-label="Fechar aviso de desfazer"
-              >
-                <X className="w-4 h-4" aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Aviso de erro de sincronização com a nuvem */}
+      {/* Aviso discreto de falha na nuvem */}
       {cloudErrorBanner && (
-        <div className="max-w-3xl mx-auto px-4 pt-3">
+        <div className="max-w-xl mx-auto px-3 sm:px-4 pt-3">
           <div
             role="alert"
-            className="bg-rose-950/60 border border-rose-500/40 rounded-xl px-4 py-2.5 flex items-center justify-between gap-2 text-xs text-rose-200"
+            className="bg-loss/10 border border-loss/35 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-medium text-loss"
           >
-            <span className="flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" aria-hidden="true" />
+            <span className="flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
               <span>{cloudErrorBanner}</span>
             </span>
             <button
               type="button"
               onClick={() => setCloudErrorBanner('')}
-              className="text-rose-300 hover:text-white p-1"
-              title="Fechar aviso de erro"
-              aria-label="Fechar aviso de erro"
+              aria-label="Fechar aviso"
+              className="min-h-[44px] min-w-[44px] -mr-2 inline-flex items-center justify-center rounded-xl text-loss hover:bg-loss/10 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
             >
               <X className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -2093,1957 +2005,287 @@ export default function App() {
       )}
 
       {/* Conteúdo Principal */}
-      <main className="max-w-3xl mx-auto px-4 pt-5 space-y-6">
-        {/* ABA 1: LANÇAR DIA (FOCO RÁPIDO E DIRETO) */}
-        {activeTab === 'lancar' && (
-          <div className="space-y-5">
-            {/* Card Principal de Input Rápido */}
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
-              <div className="flex items-center justify-between gap-2 mb-4">
-                <div>
-                  <h2 className="text-base font-bold text-white flex items-center gap-2">
-                    {editingMainLogId ? 'Editar Lançamento do Dia' : 'Fechamento do Dia'}
-                    {editingMainLogId && (
-                      <span className="text-[11px] bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-full">
-                        Modo Edição
-                      </span>
-                    )}
-                  </h2>
-                  <p className="text-xs text-slate-400">
-                    Informe KM Inicial, KM Final e Valor ganho para calcular seu lucro real na hora.
-                  </p>
-                </div>
-                <span className="text-xs text-slate-400 bg-slate-800 px-2.5 py-1 rounded-md shrink-0">
-                  {settings.bike_name}
-                </span>
-              </div>
-
-              <form onSubmit={handleAddDailyLog} className="space-y-4">
-                {/* Linha 1: Data e Valor Obtido */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  <div>
-                    <div className="flex items-center justify-between gap-1 mb-1.5">
-                      <label
-                        htmlFor="log-date"
-                        className="block text-xs font-semibold uppercase tracking-wider text-slate-400"
-                      >
-                        Data da Corrida
-                      </label>
-                      {editingMainLogId && (
-                        <span className="text-[11px] text-amber-300 font-medium">
-                          Dia já registrado (editando)
-                        </span>
-                      )}
-                    </div>
-                    <div className="relative">
-                      <DateInput
-                        id="log-date"
-                        required
-                        value={logDate}
-                        onChange={(e) => handleMainDateChange(e.target.value)}
-                        className="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3.5 py-3 text-base text-white outline-none transition"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="log-earnings"
-                      className="block text-xs font-semibold uppercase tracking-wider text-emerald-400 mb-1.5"
-                    >
-                      Valor Obtido no Dia (R$) *
-                    </label>
-                    <EarningsInput
-                      id="log-earnings"
-                      variant="default"
-                      required
-                      placeholder="Ex: 210,50 ou =120+85,50"
-                      value={earnings}
-                      resetKey={`${editingMainLogId ?? 'new'}:${logDate}`}
-                      onChange={(nextValue) => {
-                        setEarnings(nextValue);
-                        setFormError('');
-                      }}
-                    />
-                  </div>
-                </div>
-
-                {/* Linha 2: KM Inicial e KM Final */}
-                <div className="grid grid-cols-2 gap-3.5">
-                  <div>
-                    <div className="flex items-center justify-between gap-1 mb-1.5">
-                      <label
-                        htmlFor="log-km-start"
-                        className="block text-xs font-semibold uppercase tracking-wider text-slate-400"
-                      >
-                        KM Inicial *
-                      </label>
-                      {latestKmEnd > 0 && kmStart !== String(latestKmEnd) && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setKmStart(String(latestKmEnd));
-                            setFormError('');
-                          }}
-                          className="text-[11px] text-emerald-400 hover:underline font-medium"
-                        >
-                          Usar último ({latestKmEnd})
-                        </button>
-                      )}
-                    </div>
-                    <input
-                      id="log-km-start"
-                      type="number"
-                      step="0.1"
-                      inputMode="decimal"
-                      required
-                      placeholder="Ex: 10000.0"
-                      value={kmStart}
-                      onChange={(e) => {
-                        setKmStart(e.target.value);
-                        setFormError('');
-                      }}
-                      className="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3.5 py-3 text-lg font-semibold text-white outline-none transition"
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="log-km-end"
-                      className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5"
-                    >
-                      KM Final *
-                    </label>
-                    <input
-                      id="log-km-end"
-                      type="number"
-                      step="0.1"
-                      inputMode="decimal"
-                      required
-                      placeholder="Ex: 10120.0"
-                      value={kmEnd}
-                      onChange={(e) => {
-                        setKmEnd(e.target.value);
-                        setFormError('');
-                      }}
-                      className="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3.5 py-3 text-lg font-semibold text-white outline-none transition"
-                    />
-                  </div>
-                </div>
-
-                {/* Linha 3: Horário Início e Fim (Opcionais com atalho Agora) */}
-                <div className="grid grid-cols-2 gap-3.5 pt-1">
-                  <div>
-                    <div className="flex items-center justify-between mb-1">
-                      <label
-                        htmlFor="log-start-time"
-                        className="text-xs font-medium text-slate-400 flex items-center gap-1"
-                      >
-                        <Clock className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" /> Hora Início
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => setStartTime(getCurrentTimeHHMM())}
-                        className="text-[11px] text-slate-400 hover:text-emerald-400"
-                      >
-                        Agora
-                      </button>
-                    </div>
-                    <input
-                      id="log-start-time"
-                      type="time"
-                      value={startTime}
-                      onChange={(e) => setStartTime(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm text-slate-200 outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <div className="flex items-center justify-between mb-1">
-                      <label
-                        htmlFor="log-end-time"
-                        className="text-xs font-medium text-slate-400 flex items-center gap-1"
-                      >
-                        <Clock className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" /> Hora Fim
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => setEndTime(getCurrentTimeHHMM())}
-                        className="text-[11px] text-slate-400 hover:text-emerald-400"
-                      >
-                        Agora
-                      </button>
-                    </div>
-                    <input
-                      id="log-end-time"
-                      type="time"
-                      value={endTime}
-                      onChange={(e) => setEndTime(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm text-slate-200 outline-none"
-                    />
-                  </div>
-                </div>
-
-                {/* Painel de Resultado Instantâneo do Dia */}
-                <div className="bg-slate-950/90 border border-slate-800 rounded-xl p-4 space-y-3">
-                  <div className="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
-                    <span className="text-xs font-medium text-slate-400 uppercase tracking-wider">
-                      Distância & Tempo
-                    </span>
-                    <span className="text-sm font-bold text-white">
-                      {liveMetrics.kmRodado.toFixed(1)} km rodados
-                      {liveMetrics.hoursWorked > 0 && ` • ${liveMetrics.hoursWorked.toFixed(1)}h`}
-                    </span>
-                  </div>
-
-                  {unexpectedOnFormDate > 0 && !hasActivePreviewInput && (
-                    <div className="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-1.5">
-                      Há {formatBRL(unexpectedOnFormDate)} em imprevistos nesta data (será descontado ao preencher o dia).
-                    </div>
-                  )}
-
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
-                    <div className="bg-slate-900/90 p-2.5 rounded-lg border border-slate-800">
-                      <span className="text-[11px] text-slate-400 block">Valor Bruto/KM</span>
-                      <span className="text-base font-bold text-white">
-                        {formatBRL(liveMetrics.grossPerKm)}
-                      </span>
-                    </div>
-
-                    <div className="bg-slate-900/90 p-2.5 rounded-lg border border-slate-800">
-                      <span className="text-[11px] text-slate-400 block">Gasto Estimado</span>
-                      <span className="text-base font-bold text-amber-400">
-                        - {formatBRL(liveMetrics.totalCost)}
-                      </span>
-                      <span className="text-[10px] text-slate-500 block">
-                        Gas: {formatBRL(liveMetrics.fuelCost)} | Manut: {formatBRL(liveMetrics.maintenanceCost)}
-                        {liveMetrics.unexpectedCost > 0 && ` | Imprev: ${formatBRL(liveMetrics.unexpectedCost)}`}
-                      </span>
-                    </div>
-
-                    <div className="bg-emerald-950/30 p-2.5 rounded-lg border border-emerald-500/30">
-                      <span className="text-[11px] text-emerald-300 block">Lucro Líquido (L.L)</span>
-                      <span className="text-base font-extrabold text-emerald-400">
-                        {formatBRL(liveMetrics.netProfit)}
-                      </span>
-                      <span className="text-[10px] text-emerald-500/80 block">
-                        Líquido/KM: {formatBRL(liveMetrics.netPerKm)}
-                      </span>
-                    </div>
-
-                    <div className="bg-slate-900/90 p-2.5 rounded-lg border border-slate-800">
-                      <span className="text-[11px] text-slate-400 block">Ganho / Hora</span>
-                      <span className="text-base font-bold text-sky-400">
-                        {formatBRL(liveMetrics.grossPerHour)}/h
-                      </span>
-                      <span className="text-[10px] text-slate-500 block">
-                        Líquido: {formatBRL(liveMetrics.netPerHour)}/h
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Aviso de validação inline (substitui alert nativo) */}
-                {formError && (
-                  <div
-                    role="alert"
-                    className="flex items-center gap-2 text-rose-300 text-xs font-medium bg-rose-500/10 border border-rose-500/30 px-3.5 py-2.5 rounded-xl"
-                  >
-                    <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" aria-hidden="true" />
-                    <span>{formError}</span>
-                  </div>
-                )}
-
-                <div className="flex flex-col sm:flex-row gap-2.5">
-                  <button
-                    type="submit"
-                    className="flex-1 bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-slate-950 font-bold text-base py-3.5 rounded-xl shadow-lg shadow-emerald-500/10 flex items-center justify-center gap-2 transition"
-                  >
-                    <PlusCircle className="w-5 h-5" aria-hidden="true" />
-                    {editingMainLogId ? 'Salvar Alterações do Dia' : 'Salvar Fechamento do Dia'}
-                  </button>
-
-                  {editingMainLogId && (
-                    <button
-                      type="button"
-                      onClick={cancelMainFormEdit}
-                      className="px-5 py-3.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm rounded-xl border border-slate-700 transition"
-                    >
-                      Cancelar Edição
-                    </button>
-                  )}
-                </div>
-
-                {saveToast && (
-                  <div
-                    role="status"
-                    className="flex items-center justify-center gap-2 text-emerald-400 text-sm font-medium bg-emerald-500/10 border border-emerald-500/20 py-2 px-3 rounded-lg"
-                  >
-                    <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    <span>{saveToast}</span>
-                  </div>
-                )}
-              </form>
-            </div>
-
-            {/* Últimos 5 lançamentos rápidos (ordenados da data mais recente para a mais antiga) */}
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-bold text-white uppercase tracking-wider">
-                  Últimos Dias Registrados
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('historico')}
-                  className="text-xs text-emerald-400 hover:underline font-medium"
-                >
-                  Ver todos ({sortedDailyLogs.length}) →
-                </button>
-              </div>
-
-              <div className="divide-y divide-slate-800">
-                {sortedDailyLogs.slice(0, 5).map((log) => {
-                  const m = calculateDayMetrics(log, settings, maintenanceItems, unexpectedExpenses);
-                  return (
-                    <div
-                      key={log.id}
-                      className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-                    >
-                      <div>
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-semibold text-sm text-white">
-                            {formatDateBR(log.log_date)}
-                            {getWeekdayName(log.log_date) && (
-                              <>
-                                {' '}
-                                <span className="text-xs font-normal text-slate-400 lowercase">
-                                  ({getWeekdayName(log.log_date)})
-                                </span>
-                              </>
-                            )}
-                          </span>
-                          <span className="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300">
-                            {m.kmRodado.toFixed(1)} km ({log.km_start} → {log.km_end})
-                          </span>
-                          {log.start_time && log.end_time && (
-                            <span className="text-xs text-slate-500">
-                              {log.start_time} - {log.end_time}
-                            </span>
-                          )}
-                          {log.earnings === 0 && (
-                            <span className="text-[11px] bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded">
-                              Bruto pendente (R$ 0,00)
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-xs text-slate-400 mt-0.5">
-                          Bruto: {formatBRL(m.grossEarnings)} ({formatBRL(m.grossPerKm)}/km) • Custos:{' '}
-                          <span className="text-amber-400">-{formatBRL(m.totalCost)}</span>
-                        </p>
-                      </div>
-
-                      <div className="flex items-center justify-between sm:justify-end gap-3">
-                        <div className="text-left sm:text-right">
-                          <span
-                            className={`text-sm font-bold block ${
-                              m.netProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'
-                            }`}
-                          >
-                            {formatBRL(m.netProfit)} L.L
-                          </span>
-                          <span className="text-[11px] text-slate-400">
-                            {formatBRL(m.netPerKm)}/km líq.
-                          </span>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => startEditInMainForm(log)}
-                          title="Editar registro"
-                          aria-label={`Editar registro de ${formatDateWithWeekday(log.log_date)}`}
-                          className="flex items-center gap-1 text-xs text-slate-300 hover:text-emerald-400 bg-slate-800/80 hover:bg-slate-800 border border-slate-700 px-2.5 py-1.5 rounded-lg transition"
-                        >
-                          <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>Editar</span>
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
+      <main id="main-content" className="max-w-xl mx-auto px-3 sm:px-4 pt-4">
+        {activeView === 'lancar' && (
+          <DailyEntryView
+            showDemoBanner={showDemoBanner}
+            onClearDemoData={handleClearDemoData}
+            todayStr={todayStr}
+            logDate={logDate}
+            onDateChange={handleMainDateChange}
+            earnings={earnings}
+            onEarningsChange={(nextValue) => {
+              setEarnings(nextValue);
+              setFormError('');
+            }}
+            kmStart={kmStart}
+            onKmStartChange={(nextValue) => {
+              setKmStart(nextValue);
+              setFormError('');
+            }}
+            kmEnd={kmEnd}
+            onKmEndChange={(nextValue) => {
+              setKmEnd(nextValue);
+              setFormError('');
+            }}
+            latestKmEnd={latestKmEnd}
+            highlightKmInherited={highlightKmInherited}
+            startTime={startTime}
+            onStartTimeChange={setStartTime}
+            endTime={endTime}
+            onEndTimeChange={setEndTime}
+            showTimes={showTimes}
+            onToggleTimes={() => setShowTimes((prev) => !prev)}
+            onSetStartNow={() => setStartTime(getCurrentTimeHHMM())}
+            onSetEndNow={() => setEndTime(getCurrentTimeHHMM())}
+            isEditing={Boolean(editingMainLogId)}
+            editingLogId={editingMainLogId}
+            liveMetrics={liveMetrics}
+            hasActivePreviewInput={hasActivePreviewInput}
+            unexpectedOnFormDate={unexpectedOnFormDate}
+            formError={formError}
+            onSubmit={handleAddDailyLog}
+            onCancelEdit={() => cancelMainFormEdit()}
+            sortedDailyLogs={sortedDailyLogs}
+            settings={settings}
+            maintenanceItems={maintenanceItems}
+            unexpectedExpenses={unexpectedExpenses}
+            onEditLog={(log) => startEditInMainForm(log, true)}
+            onViewAllHistory={() => handleSelectBottomTab('historico')}
+          />
         )}
 
-        {/* ABA 2: HISTÓRICO COMPLETO E RESUMO MENSAL */}
-        {activeTab === 'historico' && (
-          <div className="space-y-5">
-            {/* Filtro de Mês e Exportação */}
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900 border border-slate-800 p-4 rounded-2xl">
-              <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-emerald-400" aria-hidden="true" />
-                <label htmlFor="history-month-filter" className="text-sm font-semibold">
-                  Período:
-                </label>
-                <select
-                  id="history-month-filter"
-                  value={selectedMonth}
-                  onChange={(e) => setSelectedMonth(e.target.value)}
-                  className="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white outline-none"
-                >
-                  <option value="all">Todo o Histórico ({sortedDailyLogs.length} dias)</option>
-                  {availableMonths.map((m) => (
-                    <option key={m} value={m}>
-                      Mês {m.split('-')[1]}/{m.split('-')[0]}
-                      {m === currentMonth ? ' (Atual)' : ''}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleExportBackup}
-                className="flex items-center gap-1.5 text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-lg border border-slate-700 transition"
-              >
-                <Download className="w-3.5 h-3.5" aria-hidden="true" />
-                Exportar Backup JSON
-              </button>
-            </div>
-
-            {/* Cards de Resumo Consolidado */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
-                <span className="text-xs text-slate-400 block">Faturamento Bruto</span>
-                <span className="text-lg font-bold text-white mt-0.5 block">
-                  {formatBRL(summaryStats.totalGross)}
-                </span>
-                <span
-                  className={`text-[11px] ${
-                    summaryStats.totalKm > 0
-                      ? `${GROSS_PER_KM_TIER_CLASS[getGrossPerKmTier(summaryStats.avgGrossPerKm)]} font-semibold`
-                      : 'text-slate-400'
-                  }`}
-                >
-                  Média: {formatBRL(summaryStats.avgGrossPerKm)}/km
-                </span>
-              </div>
-
-              <div className="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
-                <span className="text-xs text-slate-400 block">Total Custos (KM + Extra)</span>
-                <span className="text-lg font-bold text-amber-400 mt-0.5 block">
-                  - {formatBRL(summaryStats.totalCost)}
-                </span>
-                <span className="text-[11px] text-slate-400 block">
-                  Gas: {formatBRL(summaryStats.totalFuel)} | Peças: {formatBRL(summaryStats.totalMaint)} | Imprev.:{' '}
-                  {formatBRL(summaryStats.totalUnexpected)}
-                </span>
-              </div>
-
-              <div className="bg-emerald-950/30 border border-emerald-500/30 p-4 rounded-2xl">
-                <span className="text-xs text-emerald-300 block">Lucro Líquido Real</span>
-                <span className="text-lg font-extrabold text-emerald-400 mt-0.5 block">
-                  {formatBRL(summaryStats.netProfit)}
-                </span>
-                <span className="text-[11px] text-emerald-400/90">
-                  Líquido: {formatBRL(summaryStats.avgNetPerKm)}/km
-                </span>
-              </div>
-
-              <div className="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
-                <span className="text-xs text-slate-400 block">KM Total & Horas</span>
-                <span className="text-lg font-bold text-sky-400 mt-0.5 block">
-                  {summaryStats.totalKm.toFixed(0)} km
-                </span>
-                <span className="text-[11px] text-slate-400">
-                  {summaryStats.daysCount} dias • {formatBRL(summaryStats.avgGrossPerHour)}/h
-                </span>
-              </div>
-            </div>
-
-            {/* Lista Detalhada de Registros */}
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
-              <div className="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
-                <h3 className="text-sm font-bold text-white">Diário de Entregas</h3>
-                <span className="text-xs text-slate-400">{filteredLogs.length} registros</span>
-              </div>
-
-              <div className="divide-y divide-slate-800/80 max-h-[600px] overflow-y-auto">
-                {filteredLogs.length === 0 ? (
-                  <div className="p-8 text-center space-y-3">
-                    <p className="text-sm text-slate-400">
-                      Nenhum lançamento registrado neste período.
-                    </p>
-                    {selectedMonth !== 'all' && sortedDailyLogs.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setSelectedMonth('all')}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 px-3.5 py-2 rounded-lg transition"
-                      >
-                        Ver todo o histórico
-                      </button>
-                    )}
-                  </div>
-                ) : (
-                  filteredLogs.map((log) => {
-                  const m = calculateDayMetrics(log, settings, maintenanceItems, unexpectedExpenses);
-                  const isEditingThis = histEditId === log.id;
-                  const isConfirmingDelete = confirmDeleteId === log.id;
-
-                  if (isEditingThis) {
-                    return (
-                      <form
-                        key={log.id}
-                        onSubmit={(e) => handleSaveInlineHistoryEdit(e, log)}
-                        className="p-4 bg-slate-950/90 space-y-3 border-l-2 border-emerald-500"
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">
-                            Editando lançamento ({formatDateWithWeekday(log.log_date)})
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => setHistEditId(null)}
-                            className="text-xs text-slate-400 hover:text-white flex items-center gap-1"
-                          >
-                            <X className="w-3.5 h-3.5" aria-hidden="true" /> Fechar
-                          </button>
-                        </div>
-
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                          <div>
-                            <label
-                              htmlFor={`hist-edit-date-${log.id}`}
-                              className="block text-[11px] text-slate-400 mb-1"
-                            >
-                              Data
-                            </label>
-                            <DateInput
-                              id={`hist-edit-date-${log.id}`}
-                              required
-                              value={histEditDate}
-                              onChange={(e) => setHistEditDate(e.target.value)}
-                              className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white"
-                            />
-                          </div>
-                          <div>
-                            <label
-                              htmlFor={`hist-edit-earnings-${log.id}`}
-                              className="block text-[11px] text-emerald-400 font-semibold mb-1"
-                            >
-                              Valor Bruto (R$)
-                            </label>
-                            <EarningsInput
-                              id={`hist-edit-earnings-${log.id}`}
-                              variant="compact"
-                              required
-                              placeholder="210,50 ou =120+85"
-                              value={histEditEarnings}
-                              resetKey={log.id}
-                              onChange={(nextValue) => {
-                                setHistEditEarnings(nextValue);
-                                setHistEditError('');
-                              }}
-                            />
-                          </div>
-                          <div>
-                            <label
-                              htmlFor={`hist-edit-km-start-${log.id}`}
-                              className="block text-[11px] text-slate-400 mb-1"
-                            >
-                              KM Inicial
-                            </label>
-                            <input
-                              id={`hist-edit-km-start-${log.id}`}
-                              type="number"
-                              step="0.1"
-                              required
-                              value={histEditKmStart}
-                              onChange={(e) => setHistEditKmStart(e.target.value)}
-                              className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white"
-                            />
-                          </div>
-                          <div>
-                            <label
-                              htmlFor={`hist-edit-km-end-${log.id}`}
-                              className="block text-[11px] text-slate-400 mb-1"
-                            >
-                              KM Final
-                            </label>
-                            <input
-                              id={`hist-edit-km-end-${log.id}`}
-                              type="number"
-                              step="0.1"
-                              required
-                              value={histEditKmEnd}
-                              onChange={(e) => setHistEditKmEnd(e.target.value)}
-                              className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white"
-                            />
-                          </div>
-                          <div>
-                            <label
-                              htmlFor={`hist-edit-start-time-${log.id}`}
-                              className="block text-[11px] text-slate-400 mb-1"
-                            >
-                              Hora Início
-                            </label>
-                            <input
-                              id={`hist-edit-start-time-${log.id}`}
-                              type="time"
-                              value={histEditStartTime}
-                              onChange={(e) => setHistEditStartTime(e.target.value)}
-                              className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white"
-                            />
-                          </div>
-                          <div>
-                            <label
-                              htmlFor={`hist-edit-end-time-${log.id}`}
-                              className="block text-[11px] text-slate-400 mb-1"
-                            >
-                              Hora Fim
-                            </label>
-                            <input
-                              id={`hist-edit-end-time-${log.id}`}
-                              type="time"
-                              value={histEditEndTime}
-                              onChange={(e) => setHistEditEndTime(e.target.value)}
-                              className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white"
-                            />
-                          </div>
-                        </div>
-
-                        {histEditError && (
-                          <div
-                            role="alert"
-                            className="text-xs text-rose-300 bg-rose-500/10 border border-rose-500/30 px-3 py-2 rounded-lg"
-                          >
-                            {histEditError}
-                          </div>
-                        )}
-
-                        <div className="flex items-center gap-2 pt-1">
-                          <button
-                            type="submit"
-                            className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs rounded-lg transition"
-                          >
-                            Salvar Alterações
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setHistEditId(null)}
-                            className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded-lg transition"
-                          >
-                            Cancelar
-                          </button>
-                        </div>
-                      </form>
-                    );
-                  }
-
-                  return (
-                    <div
-                      key={log.id}
-                      className="p-4 hover:bg-slate-800/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition"
-                    >
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-bold text-sm text-white">
-                            {formatDateBR(log.log_date)}
-                            {getWeekdayName(log.log_date) && (
-                              <>
-                                {' '}
-                                <span className="text-xs font-normal text-slate-400 lowercase">
-                                  ({getWeekdayName(log.log_date)})
-                                </span>
-                              </>
-                            )}
-                          </span>
-                          <span className="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">
-                            KM: {log.km_start} → {log.km_end} ({m.kmRodado.toFixed(1)} km)
-                          </span>
-                          {log.start_time && log.end_time && (
-                            <span className="text-xs text-slate-400">
-                              ⏰ {log.start_time} às {log.end_time} ({m.hoursWorked.toFixed(1)}h)
-                            </span>
-                          )}
-                          {log.earnings === 0 && (
-                            <span className="text-[11px] bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded">
-                              Bruto R$ 0,00 (clique em Editar para preencher)
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="text-xs text-slate-400 flex flex-wrap gap-x-3 gap-y-1">
-                          <span>
-                            Bruto: <strong className="text-slate-200">{formatBRL(m.grossEarnings)}</strong>
-                          </span>
-                          <span>
-                            Valor/KM:{' '}
-                            <strong className={GROSS_PER_KM_TIER_CLASS[getGrossPerKmTier(m.grossPerKm)]}>
-                              {formatBRL(m.grossPerKm)}
-                            </strong>
-                          </span>
-                          <span>
-                            Gasolina: <strong className="text-amber-400">-{formatBRL(m.fuelCost)}</strong>
-                          </span>
-                          <span>
-                            Manut. KM: <strong className="text-amber-400">-{formatBRL(m.maintenanceCost)}</strong>
-                          </span>
-                          {m.unexpectedCost > 0 && (
-                            <span>
-                              Imprevisto: <strong className="text-rose-400">-{formatBRL(m.unexpectedCost)}</strong>
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="flex items-center justify-between sm:justify-end gap-3 border-t sm:border-t-0 border-slate-800 pt-2 sm:pt-0">
-                        <div className="text-left sm:text-right">
-                          <span
-                            className={`text-sm font-extrabold block ${
-                              m.netProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'
-                            }`}
-                          >
-                            L.L: {formatBRL(m.netProfit)}
-                          </span>
-                          <span className="text-[11px] text-slate-400">
-                            {formatBRL(m.netPerKm)}/km • {m.costPercent.toFixed(0)}% custo
-                          </span>
-                        </div>
-
-                        {isConfirmingDelete ? (
-                          <div className="flex items-center gap-1.5 bg-rose-950/50 border border-rose-500/40 px-2.5 py-1.5 rounded-lg">
-                            <span className="text-[11px] text-rose-200 font-medium">Excluir?</span>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteLog(log)}
-                              className="text-xs font-bold bg-rose-500 hover:bg-rose-400 text-slate-950 px-2 py-1 rounded"
-                            >
-                              Confirmar
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteId(null)}
-                              className="text-xs text-slate-300 hover:text-white px-1.5 py-1"
-                            >
-                              Cancelar
-                            </button>
-                          </div>
-                        ) : (
-                          <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => startInlineHistoryEdit(log)}
-                              title="Editar registro"
-                              aria-label={`Editar registro de ${formatDateWithWeekday(log.log_date)}`}
-                              className="flex items-center gap-1 px-2.5 py-1.5 text-xs text-slate-300 hover:text-emerald-400 rounded-lg bg-slate-800/80 hover:bg-slate-800 border border-slate-700 transition"
-                            >
-                              <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
-                              <span>Editar</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteId(log.id)}
-                              title="Excluir registro"
-                              aria-label={`Excluir registro de ${formatDateWithWeekday(log.log_date)}`}
-                              className="p-2 text-slate-500 hover:text-rose-400 rounded-lg hover:bg-slate-800 transition"
-                            >
-                              <Trash2 className="w-4 h-4" aria-hidden="true" />
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })
-                )}
-              </div>
-            </div>
-          </div>
+        {activeView === 'historico' && (
+          <HistoryView
+            selectedMonth={selectedMonth}
+            onSelectMonth={setSelectedMonth}
+            availableMonths={availableMonths}
+            currentMonth={currentMonth}
+            totalLogsCount={sortedDailyLogs.length}
+            filteredLogs={filteredLogs}
+            summaryStats={summaryStats}
+            settings={settings}
+            maintenanceItems={maintenanceItems}
+            unexpectedExpenses={unexpectedExpenses}
+            confirmDeleteId={confirmDeleteId}
+            onEditLog={(log) => startEditInMainForm(log, true)}
+            onRequestDelete={(id) => setConfirmDeleteId(id)}
+            onCancelDelete={() => setConfirmDeleteId(null)}
+            onConfirmDelete={(log) => void handleDeleteLog(log)}
+            onGoToEntry={() => handleSelectBottomTab('lancar')}
+          />
         )}
 
-        {/* ABA 3: CUSTOS POR KM (PEÇAS E CONSUMO DA MOTO) */}
-        {activeTab === 'custos' && (
-          <div className="space-y-5">
-            {/* Card 1: Consumo e Combustível */}
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                  <Fuel className="w-5 h-5 text-emerald-400" aria-hidden="true" />
-                  <div>
-                    <h2 className="text-base font-bold text-white">Consumo da Moto & Gasolina</h2>
-                    <p className="text-xs text-slate-400">
-                      Usado para descontar automaticamente o combustível de cada KM rodado no dia.
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => syncSettingsToSupabase(settings, true)}
-                  className="text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 px-3 py-1.5 rounded-lg transition shrink-0"
-                >
-                  {settingsSavedToast ? 'Salvo!' : 'Salvar Moto'}
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                <div>
-                  <label htmlFor="bike-name" className="block text-xs font-medium text-slate-400 mb-1">
-                    Modelo / Apelido da Moto
-                  </label>
-                  <input
-                    id="bike-name"
-                    type="text"
-                    value={settings.bike_name}
-                    onChange={(e) => {
-                      const nextName = e.target.value;
-                      if (nextName !== settings.bike_name) {
-                        setSettings({ ...settings, bike_name: nextName });
-                        applyPendingSyncUpdate((prev) => markSettingsDirty(prev, userId));
-                      }
-                    }}
-                    onBlur={() => syncSettingsToSupabase(settings)}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="bike-fuel-consumption"
-                    className="block text-xs font-medium text-slate-400 mb-1"
-                  >
-                    Consumo Médio (KM por Litro)
-                  </label>
-                  <input
-                    id="bike-fuel-consumption"
-                    type="text"
-                    inputMode="decimal"
-                    placeholder="Ex: 35"
-                    value={fuelConsumptionInput}
-                    onChange={(e) => {
-                      const raw = e.target.value;
-                      setFuelConsumptionInput(raw);
-                      const parsed = parseFloat(raw.replace(',', '.'));
-                      if (!isNaN(parsed) && parsed > 0 && parsed !== settings.fuel_consumption_km_l) {
-                        setSettings((prev) => ({ ...prev, fuel_consumption_km_l: parsed }));
-                        applyPendingSyncUpdate((prev) => markSettingsDirty(prev, userId));
-                      }
-                    }}
-                    onBlur={() => {
-                      const parsed = parseFloat(fuelConsumptionInput.replace(',', '.'));
-                      if (!isNaN(parsed) && parsed > 0) {
-                        const next = { ...settings, fuel_consumption_km_l: parsed };
-                        setSettings(next);
-                        setFuelConsumptionInput(String(parsed));
-                        syncSettingsToSupabase(next);
-                      } else {
-                        setFuelConsumptionInput(String(settings.fuel_consumption_km_l));
-                      }
-                    }}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="bike-fuel-price" className="block text-xs font-medium text-slate-400 mb-1">
-                    Preço Médio Gasolina (R$/Litro)
-                  </label>
-                  <input
-                    id="bike-fuel-price"
-                    type="text"
-                    inputMode="decimal"
-                    placeholder="Ex: 6,00"
-                    value={fuelPriceInput}
-                    onChange={(e) => {
-                      const raw = e.target.value;
-                      setFuelPriceInput(raw);
-                      const parsed = parseFloat(raw.replace(',', '.'));
-                      if (!isNaN(parsed) && parsed > 0 && parsed !== settings.fuel_price_per_liter) {
-                        setSettings((prev) => ({ ...prev, fuel_price_per_liter: parsed }));
-                        applyPendingSyncUpdate((prev) => markSettingsDirty(prev, userId));
-                      }
-                    }}
-                    onBlur={() => {
-                      const parsed = parseFloat(fuelPriceInput.replace(',', '.'));
-                      if (!isNaN(parsed) && parsed > 0) {
-                        const next = { ...settings, fuel_price_per_liter: parsed };
-                        setSettings(next);
-                        setFuelPriceInput(String(parsed));
-                        syncSettingsToSupabase(next);
-                      } else {
-                        setFuelPriceInput(String(settings.fuel_price_per_liter));
-                      }
-                    }}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 flex items-center justify-between text-xs">
-                <span className="text-slate-400">Custo de Combustível por KM:</span>
-                <span className="font-bold text-emerald-400 text-sm">
-                  {formatPerKm(fuelCostPerKm)} / km
-                </span>
-              </div>
-            </div>
-
-            {/* Card 2: Despesas Fixas de Manutenção por KM */}
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <Wrench className="w-5 h-5 text-emerald-400" aria-hidden="true" />
-                  <div>
-                    <h2 className="text-base font-bold text-white">
-                      Peças e Manutenção Preventiva por KM
-                    </h2>
-                    <p className="text-xs text-slate-400">
-                      Cadastre ou edite cada peça e quantos KMs ela dura para manter seu custo por KM alinhado.
-                    </p>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <span className="text-[11px] text-slate-400 block">Soma Manutenção/KM</span>
-                  <span className="text-base font-extrabold text-amber-400">
-                    {formatPerKm(maintCostPerKm)}/km
-                  </span>
-                </div>
-              </div>
-
-              {/* Tabela de Peças */}
-              <div className="divide-y divide-slate-800 border border-slate-800 rounded-xl overflow-hidden bg-slate-950">
-                {maintenanceItems.map((item) => {
-                  const perKm = item.duration_km > 0 ? item.cost / item.duration_km : 0;
-                  const isEditingThis = maintEditId === item.id;
-                  const isConfirmingDelete = confirmDeleteId === item.id;
-
-                  if (isEditingThis) {
-                    return (
-                      <form
-                        key={item.id}
-                        onSubmit={(e) => handleSaveInlineMaintEdit(e, item)}
-                        className="p-4 bg-slate-900/90 space-y-3 border-l-2 border-emerald-500"
-                      >
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                          <div>
-                            <label
-                              htmlFor={`maint-edit-name-${item.id}`}
-                              className="block text-[11px] text-slate-400 mb-1"
-                            >
-                              Peça / Item
-                            </label>
-                            <input
-                              id={`maint-edit-name-${item.id}`}
-                              type="text"
-                              required
-                              value={maintEditName}
-                              onChange={(e) => setMaintEditName(e.target.value)}
-                              className="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white"
-                            />
-                          </div>
-                          <div>
-                            <label
-                              htmlFor={`maint-edit-cost-${item.id}`}
-                              className="block text-[11px] text-slate-400 mb-1"
-                            >
-                              Valor (R$)
-                            </label>
-                            <input
-                              id={`maint-edit-cost-${item.id}`}
-                              type="number"
-                              step="0.01"
-                              required
-                              value={maintEditCost}
-                              onChange={(e) => setMaintEditCost(e.target.value)}
-                              className="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white"
-                            />
-                          </div>
-                          <div>
-                            <label
-                              htmlFor={`maint-edit-duration-${item.id}`}
-                              className="block text-[11px] text-slate-400 mb-1"
-                            >
-                              Duração (KM)
-                            </label>
-                            <input
-                              id={`maint-edit-duration-${item.id}`}
-                              type="number"
-                              step="1"
-                              required
-                              value={maintEditDuration}
-                              onChange={(e) => setMaintEditDuration(e.target.value)}
-                              className="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white"
-                            />
-                          </div>
-                        </div>
-
-                        {maintEditError && (
-                          <div role="alert" className="text-xs text-rose-300">
-                            {maintEditError}
-                          </div>
-                        )}
-
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="submit"
-                            className="px-3.5 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs rounded-lg"
-                          >
-                            Salvar Peça
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setMaintEditId(null)}
-                            className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded-lg"
-                          >
-                            Cancelar
-                          </button>
-                        </div>
-                      </form>
-                    );
-                  }
-
-                  return (
-                    <div
-                      key={item.id}
-                      className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm"
-                    >
-                      <div>
-                        <span className="font-semibold text-white block">{item.name}</span>
-                        <span className="text-xs text-slate-400">
-                          Valor: {formatBRL(item.cost)} • Dura: {item.duration_km.toLocaleString('pt-BR')} km
-                        </span>
-                      </div>
-
-                      <div className="flex items-center justify-between sm:justify-end gap-3">
-                        <div className="text-left sm:text-right">
-                          <span className="text-xs font-bold text-amber-400 block">
-                            {formatPerKm(perKm)}/km
-                          </span>
-                          <span className="text-[10px] text-slate-500">
-                            {formatBRL(perKm * 1000)} a cada 1.000 km
-                          </span>
-                        </div>
-
-                        {isConfirmingDelete ? (
-                          <div className="flex items-center gap-1.5 bg-rose-950/50 border border-rose-500/40 px-2.5 py-1 rounded-lg">
-                            <span className="text-[11px] text-rose-200">Excluir?</span>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteMaintenanceItem(item)}
-                              className="text-xs font-bold bg-rose-500 hover:bg-rose-400 text-slate-950 px-2 py-0.5 rounded"
-                            >
-                              Sim
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteId(null)}
-                              className="text-xs text-slate-300 px-1.5 py-0.5"
-                            >
-                              Não
-                            </button>
-                          </div>
-                        ) : (
-                          <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => startInlineMaintEdit(item)}
-                              title="Editar peça"
-                              aria-label={`Editar peça ${item.name}`}
-                              className="flex items-center gap-1 px-2.5 py-1 text-xs text-slate-300 hover:text-emerald-400 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 transition"
-                            >
-                              <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
-                              <span>Editar</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteId(item.id)}
-                              title="Excluir peça"
-                              aria-label={`Excluir peça ${item.name}`}
-                              className="p-1.5 text-slate-500 hover:text-rose-400 rounded-lg"
-                            >
-                              <Trash2 className="w-4 h-4" aria-hidden="true" />
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Adicionar Nova Peça */}
-              <form onSubmit={handleAddMaintenanceItem} className="pt-2 space-y-3">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Adicionar Nova Despesa por KM
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  <div>
-                    <label htmlFor="new-maint-name" className="block text-[11px] text-slate-400 mb-1">
-                      Peça / Item
-                    </label>
-                    <input
-                      id="new-maint-name"
-                      type="text"
-                      required
-                      placeholder="Ex: Óleo + Filtro"
-                      value={newMaintName}
-                      onChange={(e) => setNewMaintName(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="new-maint-cost" className="block text-[11px] text-slate-400 mb-1">
-                      Valor (R$)
-                    </label>
-                    <input
-                      id="new-maint-cost"
-                      type="number"
-                      step="0.01"
-                      required
-                      placeholder="Ex: 120"
-                      value={newMaintCost}
-                      onChange={(e) => setNewMaintCost(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="new-maint-duration" className="block text-[11px] text-slate-400 mb-1">
-                      Duração (KM)
-                    </label>
-                    <input
-                      id="new-maint-duration"
-                      type="number"
-                      step="1"
-                      required
-                      placeholder="Ex: 3000"
-                      value={newMaintDuration}
-                      onChange={(e) => setNewMaintDuration(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white outline-none"
-                    />
-                  </div>
-                </div>
-                {maintFormError && (
-                  <div
-                    role="alert"
-                    className="text-xs text-rose-300 bg-rose-500/10 border border-rose-500/30 px-3 py-2 rounded-lg"
-                  >
-                    {maintFormError}
-                  </div>
-                )}
-                <button
-                  type="submit"
-                  className="w-full sm:w-auto px-5 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm rounded-xl transition"
-                >
-                  + Incluir no Custo por KM
-                </button>
-              </form>
-            </div>
-          </div>
+        {activeView === 'custos' && (
+          <CostsView
+            subTab={costsSubTab}
+            onSubTabChange={(next) => {
+              setConfirmDeleteId(null);
+              setCostsSubTab(next);
+            }}
+            unexpectedProps={{
+              expenses: unexpectedExpenses,
+              unexpDate,
+              onUnexpDateChange: setUnexpDate,
+              unexpDesc,
+              onUnexpDescChange: (val) => {
+                setUnexpDesc(val);
+                setUnexpFormError('');
+              },
+              unexpAmount,
+              onUnexpAmountChange: (val) => {
+                setUnexpAmount(val);
+                setUnexpFormError('');
+              },
+              unexpFormError,
+              onAddUnexpected: handleAddUnexpected,
+              unexpEditId,
+              unexpEditDate,
+              onUnexpEditDateChange: setUnexpEditDate,
+              unexpEditDesc,
+              onUnexpEditDescChange: setUnexpEditDesc,
+              unexpEditAmount,
+              onUnexpEditAmountChange: setUnexpEditAmount,
+              unexpEditError,
+              onStartEdit: startInlineUnexpEdit,
+              onCancelEdit: () => setUnexpEditId(null),
+              onSaveEdit: handleSaveInlineUnexpEdit,
+              confirmDeleteId,
+              onRequestDelete: (id) => setConfirmDeleteId(id),
+              onCancelDelete: () => setConfirmDeleteId(null),
+              onConfirmDelete: (exp) => void handleDeleteUnexpected(exp),
+            }}
+            bikeProps={{
+              settings,
+              fuelCostPerKm,
+              maintCostPerKm,
+              totalFixedCostPerKm,
+              fuelConsumptionInput,
+              fuelPriceInput,
+              hasUnsavedBikeDraft,
+              settingsSavedToast,
+              onBikeNameChange: (nextName) => {
+                if (nextName !== settings.bike_name) {
+                  setSettings({ ...settings, bike_name: nextName });
+                  setHasUnsavedBikeDraft(true);
+                  applyPendingSyncUpdate((prev) => markSettingsDirty(prev, userId));
+                }
+              },
+              onBikeNameBlur: () => {
+                if (hasUnsavedBikeDraft) {
+                  commitBikeSettingsFromInputs();
+                }
+              },
+              onFuelConsumptionChange: (raw) => {
+                setFuelConsumptionInput(raw);
+                setHasUnsavedBikeDraft(true);
+                const parsed = parseFloat(raw.replace(',', '.'));
+                if (!Number.isNaN(parsed) && parsed > 0 && parsed !== settings.fuel_consumption_km_l) {
+                  setSettings((prev) => ({ ...prev, fuel_consumption_km_l: parsed }));
+                  applyPendingSyncUpdate((prev) => markSettingsDirty(prev, userId));
+                }
+              },
+              onFuelConsumptionBlur: () => {
+                if (hasUnsavedBikeDraft) {
+                  commitBikeSettingsFromInputs();
+                }
+              },
+              onFuelPriceChange: (raw) => {
+                setFuelPriceInput(raw);
+                setHasUnsavedBikeDraft(true);
+                const parsed = parseFloat(raw.replace(',', '.'));
+                if (!Number.isNaN(parsed) && parsed > 0 && parsed !== settings.fuel_price_per_liter) {
+                  setSettings((prev) => ({ ...prev, fuel_price_per_liter: parsed }));
+                  applyPendingSyncUpdate((prev) => markSettingsDirty(prev, userId));
+                }
+              },
+              onFuelPriceBlur: () => {
+                if (hasUnsavedBikeDraft) {
+                  commitBikeSettingsFromInputs();
+                }
+              },
+              onSaveBikeSettings: commitBikeSettingsFromInputs,
+              maintenanceItems,
+              maintEditId,
+              maintEditName,
+              onMaintEditNameChange: setMaintEditName,
+              maintEditCost,
+              onMaintEditCostChange: setMaintEditCost,
+              maintEditDuration,
+              onMaintEditDurationChange: setMaintEditDuration,
+              maintEditError,
+              onStartMaintEdit: startInlineMaintEdit,
+              onCancelMaintEdit: () => setMaintEditId(null),
+              onSaveMaintEdit: handleSaveInlineMaintEdit,
+              confirmDeleteId,
+              onRequestDelete: (id) => setConfirmDeleteId(id),
+              onCancelDelete: () => setConfirmDeleteId(null),
+              onConfirmDeleteMaint: (item) => void handleDeleteMaintenanceItem(item),
+              newMaintName,
+              onNewMaintNameChange: (val) => {
+                setNewMaintName(val);
+                setMaintFormError('');
+              },
+              newMaintCost,
+              onNewMaintCostChange: (val) => {
+                setNewMaintCost(val);
+                setMaintFormError('');
+              },
+              newMaintDuration,
+              onNewMaintDurationChange: (val) => {
+                setNewMaintDuration(val);
+                setMaintFormError('');
+              },
+              maintFormError,
+              onAddMaintenanceItem: handleAddMaintenanceItem,
+            }}
+          />
         )}
 
-        {/* ABA 4: IMPREVISTOS (GASTOS INESPERADOS / PEÇAS DE REPOSIÇÃO AVULSAS) */}
-        {activeTab === 'imprevistos' && (
-          <div className="space-y-5">
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-              <div className="flex items-center gap-2.5">
-                <AlertTriangle className="w-5 h-5 text-rose-400" aria-hidden="true" />
-                <div>
-                  <h2 className="text-base font-bold text-white">
-                    Gastos Inesperados / Manutenção Extra
-                  </h2>
-                  <p className="text-xs text-slate-400">
-                    Estragou uma peça de repente, furou pneu ou precisou repor algo fora do previsto? Registre aqui para abater do seu lucro real.
-                  </p>
-                </div>
-              </div>
-
-              <form onSubmit={handleAddUnexpected} className="space-y-2.5">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
-                  <div>
-                    <label htmlFor="unexp-date" className="block text-[11px] text-slate-400 mb-1">
-                      Data do Imprevisto
-                    </label>
-                    <DateInput
-                      id="unexp-date"
-                      required
-                      value={unexpDate}
-                      onChange={(e) => setUnexpDate(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="unexp-desc" className="block text-[11px] text-slate-400 mb-1">
-                      Descrição
-                    </label>
-                    <input
-                      id="unexp-desc"
-                      type="text"
-                      required
-                      placeholder="Ex: Cabo de embreagem"
-                      value={unexpDesc}
-                      onChange={(e) => setUnexpDesc(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="unexp-amount" className="block text-[11px] text-slate-400 mb-1">
-                      Valor (R$)
-                    </label>
-                    <div className="flex gap-2">
-                      <input
-                        id="unexp-amount"
-                        type="number"
-                        step="0.01"
-                        required
-                        placeholder="Ex: 45,00"
-                        value={unexpAmount}
-                        onChange={(e) => setUnexpAmount(e.target.value)}
-                        className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white outline-none"
-                      />
-                      <button
-                        type="submit"
-                        className="px-4 bg-rose-500 hover:bg-rose-400 text-slate-950 font-bold text-sm rounded-xl shrink-0 transition"
-                      >
-                        Salvar
-                      </button>
-                    </div>
-                  </div>
-                </div>
-                {unexpFormError && (
-                  <div
-                    role="alert"
-                    className="text-xs text-rose-300 bg-rose-500/10 border border-rose-500/30 px-3 py-2 rounded-lg"
-                  >
-                    {unexpFormError}
-                  </div>
-                )}
-              </form>
-
-              {unexpectedExpenses.length === 0 ? (
-                <div className="text-center py-8 text-slate-500 text-sm border border-dashed border-slate-800 rounded-xl">
-                  Nenhum imprevisto registrado até o momento.
-                </div>
-              ) : (
-                <div className="divide-y divide-slate-800 border border-slate-800 rounded-xl bg-slate-950">
-                  {unexpectedExpenses.map((u) => {
-                    const isEditingThis = unexpEditId === u.id;
-                    const isConfirmingDelete = confirmDeleteId === u.id;
-
-                    if (isEditingThis) {
-                      return (
-                        <form
-                          key={u.id}
-                          onSubmit={(e) => handleSaveInlineUnexpEdit(e, u)}
-                          className="p-4 bg-slate-900/90 space-y-3 border-l-2 border-rose-500"
-                        >
-                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                            <div>
-                              <label
-                                htmlFor={`unexp-edit-date-${u.id}`}
-                                className="block text-[11px] text-slate-400 mb-1"
-                              >
-                                Data
-                              </label>
-                              <DateInput
-                                id={`unexp-edit-date-${u.id}`}
-                                required
-                                value={unexpEditDate}
-                                onChange={(e) => setUnexpEditDate(e.target.value)}
-                                className="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white"
-                              />
-                            </div>
-                            <div>
-                              <label
-                                htmlFor={`unexp-edit-desc-${u.id}`}
-                                className="block text-[11px] text-slate-400 mb-1"
-                              >
-                                Descrição
-                              </label>
-                              <input
-                                id={`unexp-edit-desc-${u.id}`}
-                                type="text"
-                                required
-                                value={unexpEditDesc}
-                                onChange={(e) => setUnexpEditDesc(e.target.value)}
-                                className="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white"
-                              />
-                            </div>
-                            <div>
-                              <label
-                                htmlFor={`unexp-edit-amount-${u.id}`}
-                                className="block text-[11px] text-slate-400 mb-1"
-                              >
-                                Valor (R$)
-                              </label>
-                              <input
-                                id={`unexp-edit-amount-${u.id}`}
-                                type="number"
-                                step="0.01"
-                                required
-                                value={unexpEditAmount}
-                                onChange={(e) => setUnexpEditAmount(e.target.value)}
-                                className="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white"
-                              />
-                            </div>
-                          </div>
-                          {unexpEditError && (
-                            <div role="alert" className="text-xs text-rose-300">
-                              {unexpEditError}
-                            </div>
-                          )}
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="submit"
-                              className="px-3.5 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs rounded-lg"
-                            >
-                              Salvar Imprevisto
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setUnexpEditId(null)}
-                              className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded-lg"
-                            >
-                              Cancelar
-                            </button>
-                          </div>
-                        </form>
-                      );
-                    }
-
-                    return (
-                      <div
-                        key={u.id}
-                        className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-                      >
-                        <div>
-                          <span className="font-semibold text-sm text-white block">
-                            {u.description}
-                          </span>
-                          <span className="text-xs text-slate-400">
-                            Data: {formatDateBR(u.expense_date)}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between sm:justify-end gap-3">
-                          <span className="text-sm font-bold text-rose-400">
-                            - {formatBRL(u.amount)}
-                          </span>
-
-                          {isConfirmingDelete ? (
-                            <div className="flex items-center gap-1.5 bg-rose-950/50 border border-rose-500/40 px-2.5 py-1 rounded-lg">
-                              <span className="text-[11px] text-rose-200">Excluir?</span>
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteUnexpected(u)}
-                                className="text-xs font-bold bg-rose-500 hover:bg-rose-400 text-slate-950 px-2 py-0.5 rounded"
-                              >
-                                Sim
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDeleteId(null)}
-                                className="text-xs text-slate-300 px-1.5 py-0.5"
-                              >
-                                Não
-                              </button>
-                            </div>
-                          ) : (
-                            <div className="flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => startInlineUnexpEdit(u)}
-                                title="Editar imprevisto"
-                                aria-label={`Editar imprevisto ${u.description}`}
-                                className="flex items-center gap-1 px-2.5 py-1 text-xs text-slate-300 hover:text-emerald-400 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 transition"
-                              >
-                                <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
-                                <span>Editar</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDeleteId(u.id)}
-                                title="Excluir imprevisto"
-                                aria-label={`Excluir imprevisto ${u.description}`}
-                                className="p-1.5 text-slate-500 hover:text-rose-400"
-                              >
-                                <Trash2 className="w-4 h-4" aria-hidden="true" />
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* ABA 5: MINHA CONTA (ACESSO, SINCRONIZAÇÃO E RESUMO PERTINENTE) */}
-        {activeTab === 'nuvem' && (
-          <div className="space-y-5">
-            {/* Card 1: Acesso e Sincronização na Nuvem */}
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                  <User className="w-5 h-5 text-emerald-400" aria-hidden="true" />
-                  <div>
-                    <h2 className="text-base font-bold text-white">Minha Conta</h2>
-                    <p className="text-xs text-slate-400">
-                      Entre na sua conta para manter seus lançamentos sincronizados na nuvem entre celular e computador.
-                    </p>
-                  </div>
-                </div>
-                <span
-                  className={`text-[11px] font-medium px-2.5 py-1 rounded-full border shrink-0 flex items-center gap-1.5 ${
-                    hasPendingLocalChanges
-                      ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
-                      : userEmail
-                      ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                      : 'bg-slate-800 border-slate-700 text-slate-400'
-                  }`}
-                >
-                  {hasPendingLocalChanges ? (
-                    <CloudOff className="w-3.5 h-3.5" aria-hidden="true" />
-                  ) : (
-                    <Cloud className="w-3.5 h-3.5" aria-hidden="true" />
-                  )}
-                  {hasPendingLocalChanges
-                    ? `Pendências (${pendingCount})`
-                    : userEmail
-                    ? 'Nuvem Ativa'
-                    : 'Modo Local'}
-                </span>
-              </div>
-
-              {!isSbConfigured && (
-                <div
-                  role="alert"
-                  className="p-3 rounded-xl bg-amber-950/50 border border-amber-500/40 text-xs text-amber-200 flex items-center gap-2"
-                >
-                  <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
-                  <span>
-                    Sincronização em nuvem desativada neste ambiente. O app continua funcionando normalmente em modo local.
-                  </span>
-                </div>
-              )}
-
-              {authStatus && (
-                <div
-                  role={authStatus.kind === 'error' || authStatus.kind === 'warning' ? 'alert' : 'status'}
-                  className={`p-3 rounded-xl border text-xs flex items-center gap-2 ${authStatusClasses[authStatus.kind]}`}
-                >
-                  {(authStatus.kind === 'error' || authStatus.kind === 'warning') && (
-                    <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  )}
-                  {authStatus.kind === 'success' && (
-                    <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  )}
-                  <span>{authStatus.text}</span>
-                </div>
-              )}
-
-              {/* Se já estiver logado */}
-              {userEmail ? (
-                <div className="space-y-3 bg-slate-950 border border-slate-800 p-4 rounded-xl">
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <span className="text-xs text-slate-400 block">Conta conectada:</span>
-                      <span className="text-sm font-bold text-emerald-400">{userEmail}</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleLogout}
-                      className="flex items-center gap-1.5 text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-2 rounded-lg transition"
-                    >
-                      <LogOut className="w-3.5 h-3.5" aria-hidden="true" /> Sair
-                    </button>
-                  </div>
-
-                  <div className="flex flex-wrap gap-2 pt-2">
-                    <button
-                      type="button"
-                      disabled={syncing}
-                      onClick={pushAllToSupabase}
-                      className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-slate-950 font-bold text-xs px-4 py-2.5 rounded-xl transition"
-                    >
-                      <UploadCloud className="w-4 h-4" aria-hidden="true" />
-                      {syncing ? 'Sincronizando...' : 'Sincronizar Dados com a Nuvem'}
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={syncing}
-                      onClick={() => userId && pullFromSupabase(userId, true)}
-                      className="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 disabled:opacity-60 text-slate-200 font-semibold text-xs px-4 py-2.5 rounded-xl transition"
-                    >
-                      Baixar Dados da Nuvem
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                /* Formulário de Login / Cadastro */
-                <form
-                  onSubmit={handleSupabaseAuth}
-                  className="bg-slate-950 border border-slate-800 p-4 rounded-xl space-y-3"
-                >
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
-                      <LogIn className="w-4 h-4 text-emerald-400" aria-hidden="true" />
-                      {authMode === 'login' ? 'Entrar na sua Conta' : 'Criar Nova Conta'}
-                    </h3>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAuthMode(authMode === 'login' ? 'signup' : 'login');
-                        setAuthStatus(null);
-                      }}
-                      className="text-xs text-emerald-400 hover:underline"
-                    >
-                      {authMode === 'login'
-                        ? 'Não tem conta? Cadastre-se'
-                        : 'Já tem conta? Fazer Login'}
-                    </button>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label htmlFor="auth-email" className="block text-[11px] text-slate-400 mb-1">
-                        E-mail
-                      </label>
-                      <input
-                        id="auth-email"
-                        type="email"
-                        autoComplete="email"
-                        required
-                        placeholder="Seu e-mail"
-                        value={authEmailInput}
-                        onChange={(e) => setAuthEmailInput(e.target.value)}
-                        className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="auth-password" className="block text-[11px] text-slate-400 mb-1">
-                        Senha
-                      </label>
-                      <input
-                        id="auth-password"
-                        type="password"
-                        autoComplete={authMode === 'login' ? 'current-password' : 'new-password'}
-                        required
-                        minLength={authMode === 'signup' ? 8 : 6}
-                        placeholder={authMode === 'signup' ? 'Sua senha (mín. 8 caracteres)' : 'Sua senha'}
-                        value={authPasswordInput}
-                        onChange={(e) => setAuthPasswordInput(e.target.value)}
-                        className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"
-                      />
-                    </div>
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={syncing || !isSbConfigured}
-                    className="w-full sm:w-auto px-6 py-2.5 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 disabled:cursor-not-allowed text-slate-950 font-bold text-sm rounded-xl transition"
-                  >
-                    {syncing
-                      ? 'Aguarde...'
-                      : authMode === 'login'
-                      ? 'Entrar e Sincronizar'
-                      : 'Criar Conta'}
-                  </button>
-                </form>
-              )}
-            </div>
-
-            {/* Card 2: Bot no Telegram */}
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <Send className="w-5 h-5 text-sky-400 shrink-0" aria-hidden="true" />
-                  <div className="min-w-0">
-                    <h3 className="text-base font-bold text-white">Bot no Telegram</h3>
-                    <p className="text-xs text-slate-400">
-                      Lance seus ganhos e quilometragem direto pelo Telegram sem precisar abrir o site.
-                    </p>
-                  </div>
-                </div>
-                {userEmail && userId && (
-                  <span
-                    className={`text-[11px] font-medium px-2.5 py-1 rounded-full border shrink-0 flex items-center gap-1.5 ${
-                      telegramLink
-                        ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                        : 'bg-slate-800 border-slate-700 text-slate-400'
-                    }`}
-                  >
-                    {telegramLink ? 'Conectado' : 'Não conectado'}
-                  </span>
-                )}
-              </div>
-
-              {telegramError && (
-                <div
-                  role="alert"
-                  className="p-3 rounded-xl bg-rose-950/60 border border-rose-500/40 text-xs text-rose-200 flex items-center gap-2"
-                >
-                  <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" aria-hidden="true" />
-                  <span>{telegramError}</span>
-                </div>
-              )}
-
-              {telegramInfo && (
-                <div
-                  role="status"
-                  className="p-3 rounded-xl bg-sky-950/40 border border-sky-500/30 text-xs text-sky-200 flex items-center gap-2"
-                >
-                  <CheckCircle2 className="w-4 h-4 text-sky-400 shrink-0" aria-hidden="true" />
-                  <span>{telegramInfo}</span>
-                </div>
-              )}
-
-              {!userEmail || !userId ? (
-                <div className="bg-slate-950 border border-slate-800 p-4 rounded-xl text-xs text-slate-300">
-                  Entre ou crie sua conta na nuvem acima para conectar o Telegram e lançar seu dia direto pelo chat.
-                </div>
-              ) : telegramLink ? (
-                <div className="space-y-4">
-                  <div className="bg-slate-950 border border-slate-800 p-4 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="space-y-0.5 min-w-0">
-                      <span className="text-[11px] text-slate-400 block">Conta vinculada</span>
-                      <span className="text-sm font-bold text-emerald-400 block truncate">
-                        {telegramLink.telegram_username
-                          ? `@${telegramLink.telegram_username}`
-                          : telegramLink.telegram_first_name || `ID ${telegramLink.telegram_user_id}`}
-                      </span>
-                      <span className="text-xs text-slate-400 block">
-                        Conectado em {formatDateBR(telegramLink.linked_at.slice(0, 10))}
-                      </span>
-                    </div>
-
-                    {confirmTelegramDisconnect ? (
-                      <div className="flex items-center gap-2 bg-rose-950/50 border border-rose-500/40 px-3 py-2 rounded-xl self-start sm:self-center">
-                        <span className="text-xs text-rose-200 font-medium">Desconectar?</span>
-                        <button
-                          type="button"
-                          disabled={telegramLoading}
-                          onClick={handleDisconnectTelegram}
-                          className="text-xs font-bold bg-rose-500 hover:bg-rose-400 disabled:opacity-60 text-slate-950 px-2.5 py-1.5 rounded-lg transition"
-                        >
-                          {telegramLoading ? 'Saindo...' : 'Confirmar'}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={telegramLoading}
-                          onClick={() => setConfirmTelegramDisconnect(false)}
-                          className="text-xs text-slate-300 hover:text-white px-2 py-1.5"
-                        >
-                          Cancelar
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={telegramLoading}
-                        onClick={() => {
-                          setConfirmTelegramDisconnect(true);
-                          setTelegramError('');
-                        }}
-                        className="flex items-center justify-center gap-1.5 text-xs font-semibold bg-slate-800 hover:bg-rose-950/60 hover:text-rose-200 hover:border-rose-500/40 border border-slate-700 text-slate-200 px-3.5 py-2.5 rounded-xl transition shrink-0"
-                      >
-                        <Unlink className="w-3.5 h-3.5" aria-hidden="true" />
-                        Desconectar Telegram
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="bg-slate-950 border border-slate-800 p-4 rounded-xl space-y-2.5">
-                    <span className="text-xs font-semibold text-slate-200 block">
-                      Exemplos prontos para enviar no Telegram:
-                    </span>
-                    <div className="space-y-2">
-                      {[
-                        { cmd: '10490 10620 250', desc: 'KM inicial, final e valor' },
-                        { cmd: '10490 10620 =120+85,50', desc: 'Com soma estilo Excel' },
-                        { cmd: 'ontem 10490 10620 200', desc: 'Lançar outro dia' },
-                        { cmd: '/ultimo', desc: 'Ver último lançamento' },
-                        { cmd: '/resumo', desc: 'Resumo recente' },
-                      ].map((item) => {
-                        const isCopied = copiedTelegramExample === item.cmd;
-                        return (
-                          <div
-                            key={item.cmd}
-                            className="flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-800 rounded-lg px-3 py-2"
-                          >
-                            <div className="min-w-0">
-                              <code className="text-xs font-mono text-emerald-400 block truncate">
-                                {item.cmd}
-                              </code>
-                              <span className="text-[11px] text-slate-400 block">
-                                {item.desc}
-                              </span>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => void handleCopyTelegramExample(item.cmd)}
-                              aria-label={`Copiar exemplo ${item.cmd}`}
-                              className="shrink-0 flex items-center gap-1 text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-lg transition"
-                            >
-                              {isCopied ? (
-                                <>
-                                  <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
-                                  <span className="text-emerald-300">Copiado!</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                                  <span>Copiar</span>
-                                </>
-                              )}
-                            </button>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="bg-slate-950 border border-slate-800 p-4 rounded-xl space-y-4">
-                  {!telegramCode ? (
-                    <div className="space-y-3">
-                      <p className="text-xs text-slate-300 leading-relaxed">
-                        Gere um código temporário de conexão e envie no chat do bot no Telegram para vincular esta conta.
-                      </p>
-                      <button
-                        type="button"
-                        disabled={telegramLoading || !isSbConfigured}
-                        onClick={handleGenerateTelegramCode}
-                        className="w-full sm:w-auto flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 disabled:cursor-not-allowed text-slate-950 font-bold text-xs px-4 py-2.5 rounded-xl transition"
-                      >
-                        <Send className="w-4 h-4" aria-hidden="true" />
-                        {telegramLoading ? 'Gerando código...' : 'Gerar Código de Conexão'}
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="space-y-3.5">
-                      <div className="space-y-1">
-                        <span className="text-xs text-slate-300 block">
-                          Envie este comando no chat do bot no Telegram:
-                        </span>
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-900 border border-slate-700 rounded-xl p-3">
-                          <code className="font-mono text-sm sm:text-base font-bold text-emerald-400 tracking-wide select-all break-all">
-                            /vincular {telegramCode}
-                          </code>
-                          <button
-                            type="button"
-                            onClick={handleCopyTelegramCommand}
-                            className="shrink-0 flex items-center justify-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold text-xs px-3 py-2 rounded-lg transition"
-                          >
-                            {telegramCopied ? (
-                              <>
-                                <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
-                                <span className="text-emerald-300">Copiado!</span>
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                                <span>Copiar comando</span>
-                              </>
-                            )}
-                          </button>
-                        </div>
-                      </div>
-
-                      <p className="text-[11px] text-amber-300/90">
-                        Expira em 10 minutos
-                        {telegramCodeExpiresAt && formatTelegramTime(telegramCodeExpiresAt)
-                          ? ` (até ${formatTelegramTime(telegramCodeExpiresAt)})`
-                          : ''}.
-                      </p>
-
-                      <div className="flex flex-wrap gap-2 pt-1">
-                        {telegramBotUsername && (
-                          <a
-                            href={`https://t.me/${telegramBotUsername}?start=${encodeURIComponent(telegramCode)}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center justify-center gap-1.5 bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs px-4 py-2.5 rounded-xl transition"
-                          >
-                            <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-                            Abrir no Telegram
-                          </a>
-                        )}
-
-                        <button
-                          type="button"
-                          disabled={telegramLoading}
-                          onClick={handleVerifyTelegramConnection}
-                          className="flex items-center justify-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-slate-950 font-bold text-xs px-4 py-2.5 rounded-xl transition"
-                        >
-                          <RefreshCw
-                            className={`w-3.5 h-3.5 ${telegramLoading ? 'animate-spin' : ''}`}
-                            aria-hidden="true"
-                          />
-                          {telegramLoading ? 'Verificando...' : 'Verificar Conexão'}
-                        </button>
-
-                        <button
-                          type="button"
-                          disabled={telegramLoading}
-                          onClick={handleGenerateTelegramCode}
-                          className="flex items-center justify-center gap-1.5 bg-slate-800 hover:bg-slate-700 disabled:opacity-60 text-slate-200 font-semibold text-xs px-3.5 py-2.5 rounded-xl transition"
-                        >
-                          Gerar novo código
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* Card 3: Resumo dos Dados & Backup */}
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-sm font-bold text-white">Resumo da Sua Rotina & Moto</h3>
-                  <p className="text-xs text-slate-400">
-                    Visão rápida dos parâmetros e registros salvos na sua conta.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('custos')}
-                  className="text-xs text-emerald-400 hover:underline font-medium shrink-0"
-                >
-                  Editar moto →
-                </button>
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="bg-slate-950 border border-slate-800 p-3.5 rounded-xl">
-                  <span className="text-[11px] text-slate-400 block">Moto Configurada</span>
-                  <span className="text-sm font-bold text-white mt-0.5 block truncate">
-                    {settings.bike_name}
-                  </span>
-                  <span className="text-[11px] text-emerald-400">
-                    {settings.fuel_consumption_km_l} km/L • {formatBRL(settings.fuel_price_per_liter)}/L
-                  </span>
-                </div>
-
-                <div className="bg-slate-950 border border-slate-800 p-3.5 rounded-xl">
-                  <span className="text-[11px] text-slate-400 block">Custo Total / KM</span>
-                  <span className="text-sm font-bold text-amber-400 mt-0.5 block">
-                    {formatBRL(totalFixedCostPerKm)}/km
-                  </span>
-                  <span className="text-[11px] text-slate-400">
-                    {maintenanceItems.length} peças ativas
-                  </span>
-                </div>
-
-                <div className="bg-slate-950 border border-slate-800 p-3.5 rounded-xl">
-                  <span className="text-[11px] text-slate-400 block">Dias Registrados</span>
-                  <span className="text-sm font-bold text-white mt-0.5 block">
-                    {sortedDailyLogs.length} dias
-                  </span>
-                  <span className="text-[11px] text-slate-400">
-                    Último KM: {latestKmEnd > 0 ? `${latestKmEnd} km` : '—'}
-                  </span>
-                </div>
-
-                <div className="bg-slate-950 border border-slate-800 p-3.5 rounded-xl">
-                  <span className="text-[11px] text-slate-400 block">Imprevistos</span>
-                  <span className="text-sm font-bold text-rose-400 mt-0.5 block">
-                    {unexpectedExpenses.length} registros
-                  </span>
-                  <span className="text-[11px] text-slate-400">
-                    Total: {formatBRL(unexpectedExpenses.reduce((acc, u) => acc + u.amount, 0))}
-                  </span>
-                </div>
-              </div>
-
-              <div className="pt-1 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800">
-                <span className="text-xs text-slate-400">
-                  Cópia de segurança local dos seus lançamentos e configurações:
-                </span>
-                <button
-                  type="button"
-                  onClick={handleExportBackup}
-                  className="flex items-center gap-1.5 text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-3.5 py-2 rounded-lg border border-slate-700 transition"
-                >
-                  <Download className="w-3.5 h-3.5" aria-hidden="true" />
-                  Exportar Backup (.json)
-                </button>
-              </div>
-            </div>
-          </div>
+        {activeView === 'conta' && (
+          <AccountView
+            onBack={() => setActiveView(lastMainTab)}
+            cloudProps={{
+              isCloudConfigured: isSbConfigured,
+              userEmail,
+              userId,
+              syncing,
+              hasPendingLocalChanges,
+              pendingCount,
+              authMode,
+              authEmailInput,
+              authPasswordInput,
+              authStatus,
+              onAuthEmailChange: setAuthEmailInput,
+              onAuthPasswordChange: setAuthPasswordInput,
+              onToggleAuthMode: () => {
+                setAuthMode((prev) => (prev === 'login' ? 'signup' : 'login'));
+                setAuthStatus(null);
+              },
+              onSubmitAuth: handleSupabaseAuth,
+              onLogout: () => void handleLogout(),
+              onPushAll: () => void pushAllToSupabase(),
+              onPullFromCloud: () => {
+                if (userId) void pullFromSupabase(userId, true);
+              },
+            }}
+            telegramProps={{
+              isCloudConfigured: isSbConfigured,
+              userEmail,
+              userId,
+              telegramLink,
+              telegramLoading,
+              telegramCode,
+              telegramCodeExpiresLabel: telegramCodeExpiresAt
+                ? formatTelegramTime(telegramCodeExpiresAt)
+                : '',
+              telegramCopied,
+              telegramError,
+              telegramInfo,
+              confirmTelegramDisconnect,
+              copiedTelegramExample,
+              telegramBotUsername,
+              onGenerateCode: () => void handleGenerateTelegramCode(),
+              onCopyCommand: () => void handleCopyTelegramCommand(),
+              onCopyExample: (cmd) => void handleCopyTelegramExample(cmd),
+              onVerifyConnection: () => void handleVerifyTelegramConnection(),
+              onRequestDisconnect: () => {
+                setConfirmTelegramDisconnect(true);
+                setTelegramError('');
+              },
+              onCancelDisconnect: () => setConfirmTelegramDisconnect(false),
+              onConfirmDisconnect: () => void handleDisconnectTelegram(),
+            }}
+            appearanceProps={{
+              theme,
+              onThemeChange: setTheme,
+            }}
+            backupProps={{
+              onExportBackup: handleExportBackup,
+            }}
+          />
         )}
       </main>
 
-      {/* Navegação Inferior Fixa (Mobile-First) */}
-      <nav
-        aria-label="Navegação principal"
-        className="fixed bottom-0 left-0 right-0 z-40 bg-slate-900/95 backdrop-blur border-t border-slate-800"
-      >
-        <div className="max-w-3xl mx-auto grid grid-cols-5">
-          <button
-            type="button"
-            aria-current={activeTab === 'lancar' ? 'page' : undefined}
-            onClick={() => setActiveTab('lancar')}
-            className={`flex flex-col items-center justify-center py-2.5 gap-1 text-[11px] font-semibold transition ${
-              activeTab === 'lancar' ? 'text-emerald-400' : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            <PlusCircle className="w-5 h-5" aria-hidden="true" />
-            <span>Lançar Dia</span>
-          </button>
+      {/* Toasts flutuantes acima da Bottom Nav */}
+      {undoData && (
+        <UndoToast
+          key={undoData.toastId}
+          message={undoData.message}
+          onUndo={() => void handleUndoDelete()}
+          onDismiss={() => setUndoData(null)}
+        />
+      )}
 
-          <button
-            type="button"
-            aria-current={activeTab === 'historico' ? 'page' : undefined}
-            onClick={() => setActiveTab('historico')}
-            className={`flex flex-col items-center justify-center py-2.5 gap-1 text-[11px] font-semibold transition ${
-              activeTab === 'historico' ? 'text-emerald-400' : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            <History className="w-5 h-5" aria-hidden="true" />
-            <span>Histórico</span>
-          </button>
+      {!undoData && saveToast && (
+        <SaveToast message={saveToast} onDismiss={() => setSaveToast('')} />
+      )}
 
-          <button
-            type="button"
-            aria-current={activeTab === 'custos' ? 'page' : undefined}
-            onClick={() => setActiveTab('custos')}
-            className={`flex flex-col items-center justify-center py-2.5 gap-1 text-[11px] font-semibold transition ${
-              activeTab === 'custos' ? 'text-emerald-400' : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            <Wrench className="w-5 h-5" aria-hidden="true" />
-            <span>Custo/KM</span>
-          </button>
-
-          <button
-            type="button"
-            aria-current={activeTab === 'imprevistos' ? 'page' : undefined}
-            onClick={() => setActiveTab('imprevistos')}
-            className={`flex flex-col items-center justify-center py-2.5 gap-1 text-[11px] font-semibold transition ${
-              activeTab === 'imprevistos' ? 'text-emerald-400' : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            <AlertTriangle className="w-5 h-5" aria-hidden="true" />
-            <span>Imprevistos</span>
-          </button>
-
-          <button
-            type="button"
-            aria-current={activeTab === 'nuvem' ? 'page' : undefined}
-            onClick={() => setActiveTab('nuvem')}
-            className={`flex flex-col items-center justify-center py-2.5 gap-1 text-[11px] font-semibold transition ${
-              activeTab === 'nuvem' ? 'text-emerald-400' : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            <User className="w-5 h-5" aria-hidden="true" />
-            <span>Minha Conta</span>
-          </button>
-        </div>
-      </nav>
+      {/* Navegação Inferior Fixa (3 abas amplas + safe-area) */}
+      <BottomNav
+        activeTab={activeView === 'conta' ? null : activeView}
+        onSelectTab={handleSelectBottomTab}
+      />
     </div>
   );
 }

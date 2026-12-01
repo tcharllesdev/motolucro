@@ -1,0 +1,56 @@
+import { History, PlusCircle, Wrench } from 'lucide-react';
+
+export type MainTabType = 'lancar' | 'historico' | 'custos';
+
+export interface BottomNavProps {
+  activeTab: MainTabType | null;
+  onSelectTab: (tab: MainTabType) => void;
+}
+
+const NAV_ITEMS: ReadonlyArray<{
+  id: MainTabType;
+  label: string;
+  Icon: typeof PlusCircle;
+}> = [
+  { id: 'lancar', label: 'Lançar', Icon: PlusCircle },
+  { id: 'historico', label: 'Histórico', Icon: History },
+  { id: 'custos', label: 'Custos', Icon: Wrench },
+];
+
+export function BottomNav({ activeTab, onSelectTab }: BottomNavProps) {
+  return (
+    <nav
+      aria-label="Navegação principal"
+      className="fixed bottom-0 inset-x-0 z-30 bg-surface/95 backdrop-blur border-t border-border pb-[env(safe-area-inset-bottom)]"
+    >
+      <div className="max-w-xl mx-auto grid grid-cols-3">
+        {NAV_ITEMS.map(({ id, label, Icon }) => {
+          const isActive = activeTab === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              aria-current={isActive ? 'page' : undefined}
+              onClick={() => onSelectTab(id)}
+              className={[
+                'relative min-h-[56px] flex flex-col items-center justify-center gap-1 py-2 text-xs font-semibold',
+                'transition-colors duration-150',
+                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-action-primary',
+                isActive ? 'text-profit' : 'text-secondary hover:text-primary',
+              ].join(' ')}
+            >
+              {isActive && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-0 inset-x-6 h-0.5 rounded-full bg-profit"
+                />
+              )}
+              <Icon className="w-5 h-5" aria-hidden="true" />
+              <span>{label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}

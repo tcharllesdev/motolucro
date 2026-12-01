@@ -143,7 +143,7 @@ export function evaluateEarningsExpression(raw: string): EarningsExpressionResul
       previewValue: 0,
       isFormula: hasLeadingEquals || /[+-]/.test(trimmed),
       normalizedFormula: null,
-      error: 'Use apenas números, vírgula/ponto e sinais + ou - (ex.: =120+85,50).',
+      error: 'Use só números, vírgula e + ou - (ex.: 120+85,50).',
     };
   }
 
@@ -157,7 +157,7 @@ export function evaluateEarningsExpression(raw: string): EarningsExpressionResul
       previewValue: 0,
       isFormula: true,
       normalizedFormula: null,
-      error: 'Use o sinal "=" apenas no início da soma.',
+      error: 'Use o sinal "=" só no começo da soma.',
     };
   }
 
@@ -168,7 +168,7 @@ export function evaluateEarningsExpression(raw: string): EarningsExpressionResul
       previewValue: 0,
       isFormula: true,
       normalizedFormula: null,
-      error: 'Digite os valores após "=" para somar.',
+      error: 'Digite os valores depois do "=" para somar.',
     };
   }
 
@@ -216,7 +216,7 @@ export function evaluateEarningsExpression(raw: string): EarningsExpressionResul
           previewValue: 0,
           isFormula: true,
           normalizedFormula: null,
-          error: 'Operadores duplicados na expressão. Use apenas um + ou - entre valores.',
+          error: 'Use só um sinal + ou - entre os valores.',
         };
       }
       pendingSign = token.value === '+' ? 1 : -1;
@@ -232,7 +232,7 @@ export function evaluateEarningsExpression(raw: string): EarningsExpressionResul
         previewValue: 0,
         isFormula,
         normalizedFormula: null,
-        error: 'Separe os valores usando os sinais + ou -.',
+        error: 'Coloque + ou - entre os valores (ex.: 100+50).',
       };
     }
 
@@ -244,7 +244,7 @@ export function evaluateEarningsExpression(raw: string): EarningsExpressionResul
         previewValue: 0,
         isFormula,
         normalizedFormula: null,
-        error: 'Formato de número inválido. Exemplo válido: 120+85,50.',
+        error: 'Formato de número inválido (ex.: 120+85,50).',
       };
     }
 
@@ -283,8 +283,8 @@ export function evaluateEarningsExpression(raw: string): EarningsExpressionResul
       normalizedFormula: null,
       error:
         terms.length === 0
-          ? 'Digite um valor após o sinal para calcular.'
-          : 'Complete a soma digitando o próximo valor.',
+          ? 'Digite um valor depois do sinal.'
+          : 'Digite o próximo valor para completar a soma.',
     };
   }
 
@@ -301,7 +301,7 @@ export function evaluateEarningsExpression(raw: string): EarningsExpressionResul
       previewValue: safePreview,
       isFormula,
       normalizedFormula: null,
-      error: 'Complete os centavos após a vírgula.',
+      error: 'Complete os centavos depois da vírgula.',
     };
   }
 
@@ -314,7 +314,7 @@ export function evaluateEarningsExpression(raw: string): EarningsExpressionResul
       previewValue: 0,
       isFormula,
       normalizedFormula: null,
-      error: 'O valor total ultrapassa o limite permitido (R$ 99.999.999,99).',
+      error: 'O valor total passou do limite permitido.',
     };
   }
 
@@ -325,7 +325,7 @@ export function evaluateEarningsExpression(raw: string): EarningsExpressionResul
       previewValue: 0,
       isFormula,
       normalizedFormula: null,
-      error: 'O resultado da soma não pode ser negativo.',
+      error: 'O total dos ganhos não pode ficar negativo.',
     };
   }
 
