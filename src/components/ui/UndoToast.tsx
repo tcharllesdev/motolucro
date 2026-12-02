@@ -44,7 +44,7 @@ export function UndoToast({
 
   return (
     <div
-      className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 pointer-events-none"
+      className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] lg:inset-x-auto lg:right-6 lg:bottom-6 lg:w-full lg:max-w-md z-40 pointer-events-none"
       role="status"
       aria-live="polite"
     >
@@ -57,7 +57,7 @@ export function UndoToast({
             setPaused(false);
           }
         }}
-        className="pointer-events-auto max-w-xl mx-auto bg-surface border border-cost/60 rounded-2xl px-3.5 py-2 shadow-lg flex items-center justify-between gap-2 animate-fade-soft"
+        className="pointer-events-auto max-w-xl mx-auto lg:mx-0 bg-surface border border-cost/60 rounded-2xl px-3.5 py-2 shadow-lg flex items-center justify-between gap-2 animate-fade-soft"
       >
         <span className="text-sm font-medium text-primary truncate">{message}</span>
 
@@ -93,11 +93,11 @@ export interface SaveToastProps {
 export function SaveToast({ message, onDismiss }: SaveToastProps) {
   return (
     <div
-      className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 pointer-events-none"
+      className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] lg:inset-x-auto lg:right-6 lg:bottom-6 lg:w-full lg:max-w-md z-40 pointer-events-none"
       role="status"
       aria-live="polite"
     >
-      <div className="pointer-events-auto max-w-xl mx-auto bg-surface border border-profit/50 rounded-2xl px-4 py-2.5 shadow-lg flex items-center justify-between gap-2 animate-fade-soft">
+      <div className="pointer-events-auto max-w-xl mx-auto lg:mx-0 bg-surface border border-profit/50 rounded-2xl px-4 py-2.5 shadow-lg flex items-center justify-between gap-2 animate-fade-soft">
         <div className="flex items-center gap-2 min-w-0">
           <CheckCircle2 className="w-5 h-5 text-profit shrink-0" aria-hidden="true" />
           <span className="text-sm font-medium text-primary">{message}</span>

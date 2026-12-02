@@ -2028,7 +2028,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-base text-primary pb-[calc(5.25rem+env(safe-area-inset-bottom))]">
+    <div className="min-h-screen bg-base text-primary pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-12">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:min-h-[44px] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-action-primary focus:text-action-primary-text focus:font-bold focus:text-sm focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-action-primary"
@@ -2037,6 +2037,8 @@ export default function App() {
       </a>
 
       <AppHeader
+        activeTab={activeView === 'conta' ? null : activeView}
+        onSelectTab={handleSelectBottomTab}
         totalFixedCostPerKm={totalFixedCostPerKm}
         resolvedTheme={resolvedTheme}
         onToggleTheme={toggleTheme}
@@ -2053,7 +2055,7 @@ export default function App() {
 
       {/* Aviso discreto de falha na nuvem */}
       {cloudErrorBanner && (
-        <div className="max-w-xl mx-auto px-3 sm:px-4 pt-3">
+        <div className="max-w-xl lg:max-w-6xl mx-auto px-3 sm:px-4 lg:px-6 pt-3">
           <div
             role="alert"
             className="bg-loss/10 border border-loss/35 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-medium text-loss"
@@ -2075,7 +2077,7 @@ export default function App() {
       )}
 
       {/* Conteúdo Principal */}
-      <main id="main-content" className="max-w-xl mx-auto px-3 sm:px-4 pt-4">
+      <main id="main-content" className="max-w-xl lg:max-w-6xl mx-auto px-3 sm:px-4 lg:px-6 pt-4 lg:pt-6">
         {activeView === 'lancar' && (
           <DailyEntryView
             showDemoBanner={showDemoBanner}

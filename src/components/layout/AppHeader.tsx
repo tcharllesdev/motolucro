@@ -1,9 +1,12 @@
 import { Bike, Moon, RefreshCw, Sun, User } from 'lucide-react';
 import { formatBRL } from '../../calculations';
 import { ResolvedTheme } from '../../hooks/useTheme';
+import { MAIN_NAV_ITEMS, MainTabType } from './BottomNav';
 import { SyncBanner } from './SyncBanner';
 
 export interface AppHeaderProps {
+  activeTab: MainTabType | null;
+  onSelectTab: (tab: MainTabType) => void;
   totalFixedCostPerKm: number;
   resolvedTheme: ResolvedTheme;
   onToggleTheme: () => void;
@@ -19,6 +22,8 @@ export interface AppHeaderProps {
 }
 
 export function AppHeader({
+  activeTab,
+  onSelectTab,
   totalFixedCostPerKm,
   resolvedTheme,
   onToggleTheme,
@@ -54,17 +59,23 @@ export function AppHeader({
 
   return (
     <header className="sticky top-0 z-30 bg-surface/95 backdrop-blur border-b border-border">
-      <div className="max-w-xl mx-auto px-3 sm:px-4 h-14 flex items-center justify-between gap-1.5 sm:gap-2">
-        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-          <div className="w-7 h-7 sm:w-8 sm:h-8 shrink-0 rounded-lg bg-profit/15 border border-profit/30 flex items-center justify-center text-profit">
-            <Bike className="w-4 h-4" aria-hidden="true" />
-          </div>
-          <span
-            translate="no"
-            className="font-extrabold text-[15px] sm:text-base tracking-tight text-primary shrink-0"
+      <div className="max-w-xl lg:max-w-6xl mx-auto px-3 sm:px-4 lg:px-6 h-14 lg:h-16 flex items-center justify-between gap-1.5 sm:gap-2 lg:gap-4">
+        <div className="flex items-center gap-1.5 sm:gap-2 lg:gap-3 min-w-0">
+          <button
+            type="button"
+            onClick={() => onSelectTab('lancar')}
+            className="min-h-[44px] inline-flex items-center gap-1.5 sm:gap-2 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary shrink-0"
           >
-            MotoLucro
-          </span>
+            <div className="w-7 h-7 sm:w-8 sm:h-8 shrink-0 rounded-lg bg-profit/15 border border-profit/30 flex items-center justify-center text-profit">
+              <Bike className="w-4 h-4" aria-hidden="true" />
+            </div>
+            <span
+              translate="no"
+              className="font-extrabold text-[15px] sm:text-base tracking-tight text-primary shrink-0"
+            >
+              MotoLucro
+            </span>
+          </button>
 
           <button
             type="button"
@@ -78,7 +89,36 @@ export function AppHeader({
           </button>
         </div>
 
-        <div className="flex items-center gap-1 shrink-0">
+        {/* Navegação Desktop centralizada no Header */}
+        <nav
+          aria-label="Navegação principal"
+          className="hidden lg:flex items-center gap-1 bg-subtle/80 border border-border rounded-xl p-1"
+        >
+          {MAIN_NAV_ITEMS.map(({ id, label, Icon }) => {
+            const isActive = activeTab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-current={isActive ? 'page' : undefined}
+                onClick={() => onSelectTab(id)}
+                className={[
+                  'h-9 px-3.5 rounded-lg inline-flex items-center gap-2 text-sm font-semibold',
+                  'transition-[background-color,color,border-color,box-shadow] duration-150',
+                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary',
+                  isActive
+                    ? 'bg-surface text-profit shadow-sm border border-border/80'
+                    : 'text-secondary hover:text-primary hover:bg-surface/50 border border-transparent',
+                ].join(' ')}
+              >
+                <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="flex items-center gap-1 lg:gap-2 shrink-0">
           <button
             type="button"
             onClick={onToggleTheme}

@@ -17,7 +17,7 @@ export function SyncBanner({ pendingCount, onSyncNow }: SyncBannerProps) {
       aria-live="polite"
       className="border-t border-cost/30 bg-cost/10"
     >
-      <div className="max-w-xl mx-auto px-3 sm:px-4 py-1.5 flex items-center justify-between gap-2">
+      <div className="max-w-xl lg:max-w-6xl mx-auto px-3 sm:px-4 lg:px-6 py-1.5 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0 text-xs font-medium text-cost">
           <span
             className="w-2 h-2 rounded-full bg-cost shrink-0"

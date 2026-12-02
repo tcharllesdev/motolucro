@@ -20,7 +20,7 @@ export function AccountView({
   backupProps,
 }: AccountViewProps) {
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 lg:space-y-6">
       <div className="flex items-center gap-2">
         <button
           type="button"
@@ -30,13 +30,20 @@ export function AccountView({
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />
           <span>Voltar</span>
         </button>
-        <h1 className="text-base font-bold text-primary">Conta</h1>
+        <h1 className="text-base lg:text-lg font-bold text-primary">Conta</h1>
       </div>
 
-      <CloudSyncCard {...cloudProps} />
-      <TelegramLinkCard {...telegramProps} />
-      <AppearanceCard {...appearanceProps} />
-      <BackupCard {...backupProps} />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
+        <div className="lg:col-span-6 space-y-4 lg:space-y-6">
+          <CloudSyncCard {...cloudProps} />
+          <AppearanceCard {...appearanceProps} />
+          <BackupCard {...backupProps} />
+        </div>
+
+        <div className="lg:col-span-6">
+          <TelegramLinkCard {...telegramProps} />
+        </div>
+      </div>
     </div>
   );
 }

@@ -124,7 +124,7 @@ export function WeeklyEarningsChart({
 
       {/* Gráfico em barras (Seg → Dom) com coordenada exata compartilhada com a linha da meta */}
       <div>
-        <div className="relative h-40">
+        <div className="relative h-40 lg:h-52">
           {/* Linha tracejada da meta diária na mesma caixa 0..100% das barras */}
           <div
             aria-hidden="true"

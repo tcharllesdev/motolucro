@@ -34,7 +34,16 @@ export function RecentDaysList({
   onEditLog,
   onViewAllHistory,
 }: RecentDaysListProps) {
-  if (logs.length === 0) return null;
+  if (logs.length === 0) {
+    return (
+      <Card padding="md" className="hidden lg:block">
+        <h2 className="text-sm font-bold text-primary mb-2">Últimos dias</h2>
+        <p className="text-sm text-secondary leading-relaxed">
+          Seus últimos fechamentos vão aparecer aqui assim que você salvar o primeiro dia.
+        </p>
+      </Card>
+    );
+  }
 
   return (
     <Card padding="none" className="overflow-hidden">
@@ -51,13 +60,16 @@ export function RecentDaysList({
       </div>
 
       <div className="divide-y divide-border">
-        {logs.slice(0, 5).map((log) => {
+        {logs.slice(0, 6).map((log, index) => {
           const m = calculateDayMetrics(log, settings, maintenanceItems, unexpectedExpenses);
           const weekday = getShortWeekday(log.log_date);
           const tier = getGrossPerKmTierMeta(getGrossPerKmTier(m.grossPerKm));
 
           return (
-            <div key={log.id} className="px-4 py-3 space-y-1.5">
+            <div
+              key={log.id}
+              className={`px-4 py-3 space-y-1.5 ${index >= 5 ? 'hidden lg:block' : ''}`}
+            >
               <div className="flex items-baseline justify-between gap-2">
                 <div className="flex items-baseline gap-1.5 min-w-0 flex-wrap">
                   <span className="text-sm font-bold text-primary tabular-nums">

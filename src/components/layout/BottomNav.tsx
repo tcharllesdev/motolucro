@@ -7,7 +7,7 @@ export interface BottomNavProps {
   onSelectTab: (tab: MainTabType) => void;
 }
 
-const NAV_ITEMS: ReadonlyArray<{
+export const MAIN_NAV_ITEMS: ReadonlyArray<{
   id: MainTabType;
   label: string;
   Icon: typeof PlusCircle;
@@ -22,10 +22,10 @@ export function BottomNav({ activeTab, onSelectTab }: BottomNavProps) {
   return (
     <nav
       aria-label="Navegação principal"
-      className="fixed bottom-0 inset-x-0 z-30 bg-surface/95 backdrop-blur border-t border-border pb-[env(safe-area-inset-bottom)]"
+      className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface/95 backdrop-blur border-t border-border pb-[env(safe-area-inset-bottom)]"
     >
       <div className="max-w-xl mx-auto grid grid-cols-4">
-        {NAV_ITEMS.map(({ id, label, Icon }) => {
+        {MAIN_NAV_ITEMS.map(({ id, label, Icon }) => {
           const isActive = activeTab === id;
           return (
             <button

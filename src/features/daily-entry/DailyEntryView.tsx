@@ -55,15 +55,15 @@ export function DailyEntryView({
   ...cardProps
 }: DailyEntryViewProps) {
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 lg:space-y-6">
       {showDemoBanner && (
         <div
           role="status"
-          className="bg-surface border border-border rounded-2xl px-3.5 py-2 flex items-center justify-between gap-2"
+          className="bg-surface border border-border rounded-2xl px-3.5 lg:px-5 py-2 flex items-center justify-between gap-2"
         >
           <div className="flex items-center gap-2 min-w-0">
             <Sparkles className="w-4 h-4 text-cost shrink-0" aria-hidden="true" />
-            <span className="text-xs font-medium text-secondary">
+            <span className="text-xs sm:text-sm font-medium text-secondary">
               Dados de exemplo para você testar o app.
             </span>
           </div>
@@ -77,17 +77,23 @@ export function DailyEntryView({
         </div>
       )}
 
-      <DailyEntryCard {...cardProps} />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
+        <div className="lg:col-span-7">
+          <DailyEntryCard {...cardProps} />
+        </div>
 
-      <RecentDaysList
-        logs={sortedDailyLogs}
-        totalCount={sortedDailyLogs.length}
-        settings={settings}
-        maintenanceItems={maintenanceItems}
-        unexpectedExpenses={unexpectedExpenses}
-        onEditLog={onEditLog}
-        onViewAllHistory={onViewAllHistory}
-      />
+        <div className="lg:col-span-5 lg:sticky lg:top-24">
+          <RecentDaysList
+            logs={sortedDailyLogs}
+            totalCount={sortedDailyLogs.length}
+            settings={settings}
+            maintenanceItems={maintenanceItems}
+            unexpectedExpenses={unexpectedExpenses}
+            onEditLog={onEditLog}
+            onViewAllHistory={onViewAllHistory}
+          />
+        </div>
+      </div>
     </div>
   );
 }
