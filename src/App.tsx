@@ -2028,7 +2028,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-base text-primary pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-12">
+    <div className="min-h-screen bg-canvas text-primary pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-12">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:min-h-[44px] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-action-primary focus:text-action-primary-text focus:font-bold focus:text-sm focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-action-primary"

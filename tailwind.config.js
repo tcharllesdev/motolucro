@@ -20,7 +20,7 @@ export default {
         ],
       },
       colors: {
-        base: 'rgb(var(--bg-base) / <alpha-value>)',
+        canvas: 'rgb(var(--bg-base) / <alpha-value>)',
         surface: 'rgb(var(--bg-surface) / <alpha-value>)',
         subtle: 'rgb(var(--bg-subtle) / <alpha-value>)',
         border: 'rgb(var(--border) / <alpha-value>)',
