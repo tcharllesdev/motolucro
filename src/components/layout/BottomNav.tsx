@@ -1,6 +1,6 @@
-import { History, PlusCircle, Wrench } from 'lucide-react';
+import { BarChart3, History, PlusCircle, Wrench } from 'lucide-react';
 
-export type MainTabType = 'lancar' | 'historico' | 'custos';
+export type MainTabType = 'lancar' | 'painel' | 'historico' | 'custos';
 
 export interface BottomNavProps {
   activeTab: MainTabType | null;
@@ -13,6 +13,7 @@ const NAV_ITEMS: ReadonlyArray<{
   Icon: typeof PlusCircle;
 }> = [
   { id: 'lancar', label: 'Lançar', Icon: PlusCircle },
+  { id: 'painel', label: 'Painel', Icon: BarChart3 },
   { id: 'historico', label: 'Histórico', Icon: History },
   { id: 'custos', label: 'Custos', Icon: Wrench },
 ];
@@ -23,7 +24,7 @@ export function BottomNav({ activeTab, onSelectTab }: BottomNavProps) {
       aria-label="Navegação principal"
       className="fixed bottom-0 inset-x-0 z-30 bg-surface/95 backdrop-blur border-t border-border pb-[env(safe-area-inset-bottom)]"
     >
-      <div className="max-w-xl mx-auto grid grid-cols-3">
+      <div className="max-w-xl mx-auto grid grid-cols-4">
         {NAV_ITEMS.map(({ id, label, Icon }) => {
           const isActive = activeTab === id;
           return (
@@ -42,7 +43,7 @@ export function BottomNav({ activeTab, onSelectTab }: BottomNavProps) {
               {isActive && (
                 <span
                   aria-hidden="true"
-                  className="absolute top-0 inset-x-6 h-0.5 rounded-full bg-profit"
+                  className="absolute top-0 inset-x-4 h-0.5 rounded-full bg-profit"
                 />
               )}
               <Icon className="w-5 h-5" aria-hidden="true" />

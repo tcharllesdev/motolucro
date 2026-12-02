@@ -47,10 +47,17 @@ import {
   setPendingUserId,
 } from './syncState';
 import { useTheme } from './hooks/useTheme';
+import { useDashboardGoals } from './hooks/useDashboardGoals';
+import {
+  calculateMonthlyForecast,
+  calculateWeeklyChart,
+  shiftMonthStr,
+} from './dashboardCalculations';
 import { AppHeader } from './components/layout/AppHeader';
 import { BottomNav, MainTabType } from './components/layout/BottomNav';
 import { SaveToast, UndoToast } from './components/ui/UndoToast';
 import { DailyEntryView } from './features/daily-entry/DailyEntryView';
+import { DashboardView } from './features/dashboard/DashboardView';
 import { HistoryView } from './features/history/HistoryView';
 import { CostsSubTab, CostsView } from './features/costs/CostsView';
 import { AccountView } from './features/account/AccountView';
@@ -169,8 +176,13 @@ function areOnlyDemoRecords(logs: DailyLog[], unexpected: UnexpectedExpense[]): 
 
 export default function App() {
   const { theme, resolvedTheme, setTheme, toggleTheme } = useTheme();
+  const {
+    goals: dashboardGoals,
+    setDailyTarget: setDashboardDailyTarget,
+    toggleWorkday: toggleDashboardWorkday,
+  } = useDashboardGoals();
 
-  // Navegação principal (3 abas amplas) + tela Conta via Header
+  // Navegação principal (4 abas amplas) + tela Conta via Header
   const [activeView, setActiveView] = useState<ViewType>('lancar');
   const [lastMainTab, setLastMainTab] = useState<MainTabType>('lancar');
   const [costsSubTab, setCostsSubTab] = useState<CostsSubTab>('imprevistos');
@@ -1683,6 +1695,54 @@ export default function App() {
 
   const [selectedMonth, setSelectedMonth] = useState<string>(currentMonth);
 
+  // Estado da aba Painel (mês selecionado + semana exibida no gráfico)
+  const [dashboardMonth, setDashboardMonth] = useState<string>(currentMonth);
+  const [dashboardWeekOffset, setDashboardWeekOffset] = useState<number>(0);
+
+  const monthlyForecast = useMemo(
+    () =>
+      calculateMonthlyForecast(
+        dashboardMonth,
+        todayStr,
+        sortedDailyLogs,
+        settings,
+        maintenanceItems,
+        unexpectedExpenses,
+        dashboardGoals
+      ),
+    [
+      dashboardMonth,
+      todayStr,
+      sortedDailyLogs,
+      settings,
+      maintenanceItems,
+      unexpectedExpenses,
+      dashboardGoals,
+    ]
+  );
+
+  const weeklyChart = useMemo(
+    () =>
+      calculateWeeklyChart(
+        todayStr,
+        dashboardWeekOffset,
+        sortedDailyLogs,
+        settings,
+        maintenanceItems,
+        unexpectedExpenses,
+        dashboardGoals
+      ),
+    [
+      todayStr,
+      dashboardWeekOffset,
+      sortedDailyLogs,
+      settings,
+      maintenanceItems,
+      unexpectedExpenses,
+      dashboardGoals,
+    ]
+  );
+
   const filteredLogs = useMemo(() => {
     if (selectedMonth === 'all') return sortedDailyLogs;
     return sortedDailyLogs.filter((l) => l.log_date.startsWith(selectedMonth));
@@ -1957,6 +2017,16 @@ export default function App() {
     setActiveView((prev) => (prev === 'conta' ? lastMainTab : 'conta'));
   }
 
+  function handleSelectDateToLogFromDashboard(dateStr: string) {
+    handleMainDateChange(dateStr);
+    setLastMainTab('lancar');
+    setActiveView('lancar');
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+  }
+
   return (
     <div className="min-h-screen bg-base text-primary pb-[calc(5.25rem+env(safe-area-inset-bottom))]">
       <a
@@ -2052,6 +2122,29 @@ export default function App() {
             unexpectedExpenses={unexpectedExpenses}
             onEditLog={(log) => startEditInMainForm(log, true)}
             onViewAllHistory={() => handleSelectBottomTab('historico')}
+          />
+        )}
+
+        {activeView === 'painel' && (
+          <DashboardView
+            monthStr={dashboardMonth}
+            currentMonthStr={currentMonth}
+            onPrevMonth={() => setDashboardMonth((prev) => shiftMonthStr(prev, -1))}
+            onNextMonth={() =>
+              setDashboardMonth((prev) => {
+                const next = shiftMonthStr(prev, 1);
+                return next > currentMonth ? currentMonth : next;
+              })
+            }
+            onResetCurrentMonth={() => setDashboardMonth(currentMonth)}
+            forecast={monthlyForecast}
+            goals={dashboardGoals}
+            onUpdateDailyTarget={setDashboardDailyTarget}
+            onToggleWorkday={toggleDashboardWorkday}
+            weeklyChart={weeklyChart}
+            onPrevWeek={() => setDashboardWeekOffset((prev) => prev - 1)}
+            onNextWeek={() => setDashboardWeekOffset((prev) => Math.min(0, prev + 1))}
+            onSelectDateToLog={handleSelectDateToLogFromDashboard}
           />
         )}
 

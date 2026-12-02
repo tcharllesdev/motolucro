@@ -1,0 +1,283 @@
+import { useEffect, useState } from 'react';
+import { BarChart3, ChevronLeft, ChevronRight } from 'lucide-react';
+import { formatBRL } from '../../calculations';
+import { WeeklyChartData } from '../../dashboardCalculations';
+import { formatKmValue, formatSignedBRL } from '../../utils/uiHelpers';
+import { Card } from '../../components/ui/Card';
+
+export interface WeeklyEarningsChartProps {
+  chart: WeeklyChartData;
+  onPrevWeek: () => void;
+  onNextWeek: () => void;
+  onSelectDateToLog: (dateStr: string) => void;
+}
+
+function formatCompactBarValue(value: number): string {
+  if (value >= 1000) {
+    return `${(value / 1000).toFixed(1).replace('.', ',')}k`;
+  }
+  return String(Math.round(value));
+}
+
+export function WeeklyEarningsChart({
+  chart,
+  onPrevWeek,
+  onNextWeek,
+  onSelectDateToLog,
+}: WeeklyEarningsChartProps) {
+  const [selectedDate, setSelectedDate] = useState<string>('');
+
+  // Ao trocar de semana, seleciona o último dia com lançamento (ou hoje, ou segunda)
+  useEffect(() => {
+    const lastLogged = [...chart.days].reverse().find((d) => d.hasLog);
+    const todayInWeek = chart.days.find((d) => d.isToday);
+    setSelectedDate(lastLogged?.dateStr ?? todayInWeek?.dateStr ?? chart.days[0]?.dateStr ?? '');
+  }, [chart.startDateStr]);
+
+  const selectedDay =
+    chart.days.find((d) => d.dateStr === selectedDate) ??
+    chart.days.find((d) => d.isToday) ??
+    chart.days[0];
+
+  return (
+    <Card padding="md" className="space-y-4">
+      {/* Cabeçalho + Badge de meta */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <BarChart3 className="w-4 h-4 text-profit shrink-0" aria-hidden="true" />
+          <h2 className="text-base font-bold text-primary leading-tight">
+            Faturamento na semana
+          </h2>
+        </div>
+
+        {chart.daysLogged > 0 && (
+          <span className="shrink-0 text-xs font-semibold px-2.5 py-1 rounded-full bg-subtle border border-border text-secondary tabular-nums">
+            {chart.daysHitTarget}/{chart.daysLogged} na meta
+          </span>
+        )}
+      </div>
+
+      {/* Seletor semanal limpo (sem truncamento em 360px) */}
+      <div className="flex items-center justify-between gap-2 bg-subtle border border-border rounded-xl px-1 py-0.5">
+        <button
+          type="button"
+          onClick={onPrevWeek}
+          aria-label="Semana anterior"
+          className="min-w-[44px] min-h-[44px] rounded-lg inline-flex items-center justify-center text-secondary hover:text-primary hover:bg-surface transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
+        >
+          <ChevronLeft className="w-5 h-5" aria-hidden="true" />
+        </button>
+
+        <div className="text-center min-w-0">
+          <span className="block text-xs font-bold text-primary leading-tight">
+            {chart.weekTitle}
+          </span>
+          <span className="block text-xs text-secondary tabular-nums leading-tight">
+            {chart.rangeLabel}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          onClick={onNextWeek}
+          disabled={chart.weekOffset >= 0}
+          aria-label="Próxima semana"
+          className="min-w-[44px] min-h-[44px] rounded-lg inline-flex items-center justify-center text-secondary hover:text-primary hover:bg-surface disabled:opacity-35 disabled:hover:bg-transparent transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
+        >
+          <ChevronRight className="w-5 h-5" aria-hidden="true" />
+        </button>
+      </div>
+
+      {/* Resumo compacto da semana */}
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <span className="text-2xl font-extrabold text-primary tabular-nums">
+          {formatBRL(chart.totalGross)}
+        </span>
+        <span className="text-xs font-semibold tabular-nums">
+          <span className="text-secondary font-medium">Líquido </span>
+          <span className={chart.totalNet >= 0 ? 'text-profit' : 'text-loss'}>
+            {formatBRL(chart.totalNet)}
+          </span>
+        </span>
+      </div>
+
+      {/* Legenda discreta da linha da meta */}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-secondary tabular-nums">
+        <span className="inline-flex items-center gap-1.5">
+          <span
+            aria-hidden="true"
+            className="w-4 border-t-2 border-dashed border-cost"
+          />
+          <span className="font-semibold text-cost">Meta {formatBRL(chart.dailyTarget)}</span>
+        </span>
+        <div className="flex items-center gap-3">
+          <span className="inline-flex items-center gap-1">
+            <span aria-hidden="true" className="w-2.5 h-2.5 rounded-sm bg-profit" />
+            <span>Na meta</span>
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span aria-hidden="true" className="w-2.5 h-2.5 rounded-sm bg-cost" />
+            <span>Abaixo</span>
+          </span>
+        </div>
+      </div>
+
+      {/* Gráfico em barras (Seg → Dom) com coordenada exata compartilhada com a linha da meta */}
+      <div>
+        <div className="relative h-40">
+          {/* Linha tracejada da meta diária na mesma caixa 0..100% das barras */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 border-t border-dashed border-cost/85 z-0"
+            style={{ bottom: `${chart.targetLinePercent}%` }}
+          />
+
+          <div
+            className="relative z-10 grid grid-cols-7 gap-1.5 sm:gap-2 h-full"
+            role="group"
+            aria-label="Barras de faturamento por dia da semana"
+          >
+            {chart.days.map((day) => {
+              const isSelected = selectedDay?.dateStr === day.dateStr;
+              const barColorClass = day.hitTarget
+                ? 'bg-profit'
+                : day.grossEarnings > 0
+                  ? 'bg-cost'
+                  : 'bg-border/75';
+
+              return (
+                <button
+                  key={day.dateStr}
+                  type="button"
+                  aria-pressed={isSelected}
+                  aria-label={`${day.fullLabel}: ${
+                    day.hasLog ? `${formatBRL(day.grossEarnings)} bruto` : 'sem lançamento'
+                  }`}
+                  onClick={() => setSelectedDate(day.dateStr)}
+                  className="relative h-full w-full rounded-lg group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
+                >
+                  {day.grossEarnings > 0 && (
+                    <span
+                      className={`pointer-events-none absolute inset-x-0 text-center text-xs font-bold tabular-nums tracking-tighter leading-none ${
+                        isSelected ? 'text-primary' : 'text-secondary'
+                      }`}
+                      style={{ bottom: `calc(${day.heightPercent}% + 5px)` }}
+                    >
+                      {formatCompactBarValue(day.grossEarnings)}
+                    </span>
+                  )}
+
+                  <span
+                    className={[
+                      'block absolute bottom-0 inset-x-0.5 transition-[height,opacity,background-color] duration-200',
+                      day.grossEarnings > 0 ? 'rounded-t-lg' : 'rounded-full h-1.5',
+                      barColorClass,
+                      isSelected
+                        ? 'ring-2 ring-primary/50 ring-offset-1 ring-offset-surface'
+                        : 'opacity-85 group-hover:opacity-100',
+                    ].join(' ')}
+                    style={
+                      day.grossEarnings > 0
+                        ? { height: `${day.heightPercent}%` }
+                        : undefined
+                    }
+                  />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Rótulos dos dias da semana abaixo das barras (clicáveis com alvo confortável) */}
+        <div className="grid grid-cols-7 gap-1.5 sm:gap-2 mt-1.5 text-center">
+          {chart.days.map((day) => {
+            const isSelected = selectedDay?.dateStr === day.dateStr;
+            return (
+              <button
+                key={day.dateStr}
+                type="button"
+                tabIndex={-1}
+                aria-hidden="true"
+                onClick={() => setSelectedDate(day.dateStr)}
+                className={[
+                  'min-h-[32px] rounded-lg text-xs transition-colors duration-150',
+                  day.isToday
+                    ? 'text-profit font-bold'
+                    : isSelected
+                      ? 'text-primary font-bold'
+                      : 'text-secondary font-medium',
+                ].join(' ')}
+              >
+                <span className={isSelected ? 'underline decoration-2 underline-offset-4' : ''}>
+                  {day.shortLabel}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Detalhe interativo do dia selecionado */}
+      {selectedDay && (
+        <div className="bg-subtle rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          {selectedDay.hasLog ? (
+            <>
+              <div className="space-y-0.5 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="font-bold text-primary">{selectedDay.fullLabel}</span>
+                  <span className="text-secondary tabular-nums">
+                    {formatKmValue(selectedDay.kmRodado)} km
+                  </span>
+                  <span
+                    className={`font-semibold px-2 py-0.5 rounded-full ${
+                      selectedDay.hitTarget
+                        ? 'bg-profit/15 text-profit'
+                        : 'bg-cost/15 text-cost'
+                    }`}
+                  >
+                    {selectedDay.hitTarget ? 'Meta batida' : 'Abaixo da meta'}
+                  </span>
+                </div>
+                <p className="text-secondary tabular-nums">
+                  Ganhos {formatBRL(selectedDay.grossEarnings)} • Custos -
+                  {formatBRL(selectedDay.totalCost)}
+                </p>
+              </div>
+
+              <div className="text-right shrink-0">
+                <span className="block text-muted">Lucro líquido</span>
+                <span
+                  className={`text-sm font-extrabold tabular-nums ${
+                    selectedDay.netProfit >= 0 ? 'text-profit' : 'text-loss'
+                  }`}
+                >
+                  {formatSignedBRL(selectedDay.netProfit)}
+                </span>
+              </div>
+            </>
+          ) : (
+            <div className="w-full flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <span className="font-bold text-primary">{selectedDay.fullLabel}</span>
+                <span className="text-secondary">
+                  {selectedDay.isFuture
+                    ? ' • Dia futuro'
+                    : ' • Sem lançamento neste dia'}
+                </span>
+              </div>
+              {!selectedDay.isFuture && (
+                <button
+                  type="button"
+                  onClick={() => onSelectDateToLog(selectedDay.dateStr)}
+                  className="min-h-[44px] px-3 -my-1.5 -mr-1.5 rounded-xl text-xs font-bold text-profit hover:bg-profit/10 shrink-0 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
+                >
+                  Lançar dia
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </Card>
+  );
+}
