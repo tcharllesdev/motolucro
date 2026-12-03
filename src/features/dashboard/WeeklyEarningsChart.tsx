@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react';
 import { BarChart3, ChevronLeft, ChevronRight } from 'lucide-react';
-import { formatBRL } from '../../calculations';
+import { formatBRL, getGrossPerKmTier } from '../../calculations';
 import { WeeklyChartData } from '../../dashboardCalculations';
-import { formatKmValue, formatSignedBRL } from '../../utils/uiHelpers';
+import {
+  formatKmValue,
+  formatSignedBRL,
+  getGrossPerKmTierMeta,
+} from '../../utils/uiHelpers';
 import { Card } from '../../components/ui/Card';
 
 export interface WeeklyEarningsChartProps {
@@ -158,12 +162,16 @@ export function WeeklyEarningsChart({
                 >
                   {day.grossEarnings > 0 && (
                     <span
-                      className={`pointer-events-none absolute inset-x-0 text-center text-xs font-bold tabular-nums tracking-tighter leading-none ${
-                        isSelected ? 'text-primary' : 'text-secondary'
-                      }`}
+                      className="pointer-events-none absolute inset-x-0 flex justify-center"
                       style={{ bottom: `calc(${day.heightPercent}% + 5px)` }}
                     >
-                      {formatCompactBarValue(day.grossEarnings)}
+                      <span
+                        className={`px-1 rounded bg-surface/90 text-xs font-bold tabular-nums tracking-tighter leading-none ${
+                          isSelected ? 'text-primary' : 'text-secondary'
+                        }`}
+                      >
+                        {formatCompactBarValue(day.grossEarnings)}
+                      </span>
                     </span>
                   )}
 
@@ -238,10 +246,23 @@ export function WeeklyEarningsChart({
                     {selectedDay.hitTarget ? 'Meta batida' : 'Abaixo da meta'}
                   </span>
                 </div>
-                <p className="text-secondary tabular-nums">
-                  Ganhos {formatBRL(selectedDay.grossEarnings)} • Custos -
-                  {formatBRL(selectedDay.totalCost)}
-                </p>
+                <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-secondary tabular-nums">
+                  <span>Ganhos {formatBRL(selectedDay.grossEarnings)}</span>
+                  <span aria-hidden="true">•</span>
+                  <span>Custos -{formatBRL(selectedDay.totalCost)}</span>
+                  {selectedDay.kmRodado > 0 && (
+                    <>
+                      <span aria-hidden="true">•</span>
+                      <span
+                        className={`font-semibold ${
+                          getGrossPerKmTierMeta(getGrossPerKmTier(selectedDay.grossPerKm)).textClass
+                        }`}
+                      >
+                        {formatBRL(selectedDay.grossPerKm)}/km bruto
+                      </span>
+                    </>
+                  )}
+                </div>
               </div>
 
               <div className="text-right shrink-0">

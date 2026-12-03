@@ -89,6 +89,7 @@ export interface WeeklyBarDay {
   isWorkday: boolean;
   hasLog: boolean;
   grossEarnings: number;
+  grossPerKm: number;
   totalCost: number;
   netProfit: number;
   kmRodado: number;
@@ -379,6 +380,7 @@ export function calculateWeeklyChart(
       isWorkday: workdaysSet.has(currentDate.getDay()),
       hasLog,
       grossEarnings,
+      grossPerKm: kmRodado > 0 ? grossEarnings / kmRodado : 0,
       totalCost: hasLog ? dayTotalCost : dayUnexpected,
       netProfit: hasLog ? netProfit : -dayUnexpected,
       kmRodado,
