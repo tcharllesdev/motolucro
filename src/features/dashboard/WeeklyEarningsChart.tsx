@@ -196,8 +196,8 @@ export function WeeklyEarningsChart({
           </div>
         </div>
 
-        {/* Rótulos dos dias da semana abaixo das barras (clicáveis com alvo confortável) */}
-        <div className="grid grid-cols-7 gap-1.5 sm:gap-2 mt-1.5 text-center">
+        {/* Rótulos dos dias da semana + data DD/MM abaixo das barras */}
+        <div className="grid grid-cols-7 gap-1 sm:gap-2 mt-1.5 text-center">
           {chart.days.map((day) => {
             const isSelected = selectedDay?.dateStr === day.dateStr;
             return (
@@ -208,7 +208,7 @@ export function WeeklyEarningsChart({
                 aria-hidden="true"
                 onClick={() => setSelectedDate(day.dateStr)}
                 className={[
-                  'min-h-[32px] rounded-lg text-xs transition-colors duration-150',
+                  'min-h-[40px] py-1 rounded-lg flex flex-col items-center justify-center gap-1 transition-colors duration-150',
                   day.isToday
                     ? 'text-profit font-bold'
                     : isSelected
@@ -216,8 +216,23 @@ export function WeeklyEarningsChart({
                       : 'text-secondary font-medium',
                 ].join(' ')}
               >
-                <span className={isSelected ? 'underline decoration-2 underline-offset-4' : ''}>
+                <span
+                  className={`text-xs leading-none ${
+                    isSelected ? 'underline decoration-2 underline-offset-4' : ''
+                  }`}
+                >
                   {day.shortLabel}
+                </span>
+                <span
+                  className={`text-[11px] leading-none tabular-nums tracking-tight ${
+                    isSelected
+                      ? day.isToday
+                        ? 'text-profit/90 font-semibold'
+                        : 'text-secondary font-semibold'
+                      : 'text-muted font-normal'
+                  }`}
+                >
+                  {day.dateShort}
                 </span>
               </button>
             );
