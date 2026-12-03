@@ -8,7 +8,10 @@ echo "=== MotoLucro Deploy Script ==="
 
 if [ -f .env ]; then
   echo "Carregando variáveis de .env..."
-  export $(grep -v '^#' .env | xargs)
+  set -a
+  # shellcheck disable=SC1091
+  . ./.env
+  set +a
 fi
 
 echo "Verificando dependências e build..."

@@ -9,7 +9,10 @@ export interface EarningsExpressionResult {
   error: string | null;
 }
 
-const MAX_EARNINGS_VALUE = 99999999.99;
+export const MAX_EARNINGS_VALUE = 100000;
+export const MAX_EXPRESSION_LENGTH = 160;
+export const MAX_EXPRESSION_TERMS = 30;
+export const MAX_NUMBER_TOKEN_LENGTH = 20;
 const ALLOWED_CHARS_REGEX = /^[0-9.,+\-=\s]+$/;
 
 interface ParsedTerm {
@@ -38,7 +41,7 @@ export function formatEarningsInputValue(value: number): string {
 }
 
 function parseNumberToken(token: string, allowTrailingSeparator: boolean): NumberTokenResult {
-  if (!token) return { kind: 'invalid' };
+  if (!token || token.length > MAX_NUMBER_TOKEN_LENGTH) return { kind: 'invalid' };
 
   // Rejeita múltiplos separadores consecutivos ou token iniciando em separador sem dígito
   if (/^[.,]/.test(token) || /[.,]{2,}/.test(token)) {
@@ -121,6 +124,28 @@ function buildNormalizedFormula(terms: ParsedTerm[]): string {
 }
 
 export function evaluateEarningsExpression(raw: string): EarningsExpressionResult {
+  if (typeof raw !== 'string') {
+    return {
+      status: 'empty',
+      value: null,
+      previewValue: 0,
+      isFormula: false,
+      normalizedFormula: null,
+      error: null,
+    };
+  }
+
+  if (raw.length > MAX_EXPRESSION_LENGTH) {
+    return {
+      status: 'invalid',
+      value: null,
+      previewValue: 0,
+      isFormula: raw.trimStart().startsWith('=') || /[+-]/.test(raw.slice(0, MAX_EXPRESSION_LENGTH)),
+      normalizedFormula: null,
+      error: `A soma passou do limite de ${MAX_EXPRESSION_LENGTH} caracteres.`,
+    };
+  }
+
   const trimmed = raw.trim();
 
   if (trimmed === '') {
@@ -174,6 +199,7 @@ export function evaluateEarningsExpression(raw: string): EarningsExpressionResul
 
   // Tokenização manual em operadores ('+' | '-') e números ([0-9.,]+)
   const tokens: Array<{ type: 'op'; value: '+' | '-' } | { type: 'num'; value: string }> = [];
+  const maxTokens = MAX_EXPRESSION_TERMS * 2 + 2;
   let i = 0;
 
   while (i < body.length) {
@@ -181,6 +207,16 @@ export function evaluateEarningsExpression(raw: string): EarningsExpressionResul
     if (/\s/.test(ch)) {
       i += 1;
       continue;
+    }
+    if (tokens.length >= maxTokens) {
+      return {
+        status: 'invalid',
+        value: null,
+        previewValue: 0,
+        isFormula: true,
+        normalizedFormula: null,
+        error: `Use no máximo ${MAX_EXPRESSION_TERMS} parcelas na soma.`,
+      };
     }
     if (ch === '+' || ch === '-') {
       tokens.push({ type: 'op', value: ch });
@@ -264,6 +300,17 @@ export function evaluateEarningsExpression(raw: string): EarningsExpressionResul
       value: parsedNum.value,
       explicitSign,
     });
+
+    if (terms.length > MAX_EXPRESSION_TERMS) {
+      return {
+        status: 'invalid',
+        value: null,
+        previewValue: 0,
+        isFormula: true,
+        normalizedFormula: null,
+        error: `Use no máximo ${MAX_EXPRESSION_TERMS} parcelas na soma.`,
+      };
+    }
   }
 
   const rawSum = terms.reduce((acc, term) => acc + term.sign * term.value, 0);

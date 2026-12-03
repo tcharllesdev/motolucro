@@ -9,8 +9,25 @@ export interface EarningsExpressionResult {
   error: string | null;
 }
 
-const MAX_EARNINGS_VALUE = 99999999.99;
+export const MAX_EARNINGS_VALUE = 100000;
+export const MAX_EXPRESSION_LENGTH = 160;
+export const MAX_EXPRESSION_TERMS = 30;
+export const MAX_NUMBER_TOKEN_LENGTH = 20;
+export const MAX_MESSAGE_LENGTH = 500;
+export const MAX_KM_VALUE = 9999999.99;
+export const MAX_DAILY_KM_TOTAL = 100000;
+const MIN_VALID_YEAR = 2000;
+const MAX_VALID_YEAR = 2100;
 const ALLOWED_CHARS_REGEX = /^[0-9.,+\-=\s]+$/;
+
+export function escapeHtml(text: string): string {
+  return String(text ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 interface ParsedTerm {
   sign: 1 | -1;
@@ -38,7 +55,7 @@ export function formatEarningsInputValue(value: number): string {
 }
 
 function parseNumberToken(token: string, allowTrailingSeparator: boolean): NumberTokenResult {
-  if (!token) return { kind: 'invalid' };
+  if (!token || token.length > MAX_NUMBER_TOKEN_LENGTH) return { kind: 'invalid' };
 
   if (/^[.,]/.test(token) || /[.,]{2,}/.test(token)) {
     return { kind: 'invalid' };
@@ -115,6 +132,28 @@ function buildNormalizedFormula(terms: ParsedTerm[]): string {
 }
 
 export function evaluateEarningsExpression(raw: string): EarningsExpressionResult {
+  if (typeof raw !== 'string') {
+    return {
+      status: 'empty',
+      value: null,
+      previewValue: 0,
+      isFormula: false,
+      normalizedFormula: null,
+      error: null,
+    };
+  }
+
+  if (raw.length > MAX_EXPRESSION_LENGTH) {
+    return {
+      status: 'invalid',
+      value: null,
+      previewValue: 0,
+      isFormula: raw.trimStart().startsWith('=') || /[+-]/.test(raw.slice(0, MAX_EXPRESSION_LENGTH)),
+      normalizedFormula: null,
+      error: `A expressão excedeu o limite de ${MAX_EXPRESSION_LENGTH} caracteres.`,
+    };
+  }
+
   const sanitized = raw.replace(/r\$/gi, ' ').trim();
 
   if (sanitized === '') {
@@ -166,6 +205,7 @@ export function evaluateEarningsExpression(raw: string): EarningsExpressionResul
   }
 
   const tokens: Array<{ type: 'op'; value: '+' | '-' } | { type: 'num'; value: string }> = [];
+  const maxTokens = MAX_EXPRESSION_TERMS * 2 + 2;
   let i = 0;
 
   while (i < body.length) {
@@ -173,6 +213,16 @@ export function evaluateEarningsExpression(raw: string): EarningsExpressionResul
     if (/\s/.test(ch)) {
       i += 1;
       continue;
+    }
+    if (tokens.length >= maxTokens) {
+      return {
+        status: 'invalid',
+        value: null,
+        previewValue: 0,
+        isFormula: true,
+        normalizedFormula: null,
+        error: `Use no máximo ${MAX_EXPRESSION_TERMS} parcelas na soma.`,
+      };
     }
     if (ch === '+' || ch === '-') {
       tokens.push({ type: 'op', value: ch });
@@ -254,6 +304,17 @@ export function evaluateEarningsExpression(raw: string): EarningsExpressionResul
       value: parsedNum.value,
       explicitSign,
     });
+
+    if (terms.length > MAX_EXPRESSION_TERMS) {
+      return {
+        status: 'invalid',
+        value: null,
+        previewValue: 0,
+        isFormula: true,
+        normalizedFormula: null,
+        error: `Use no máximo ${MAX_EXPRESSION_TERMS} parcelas na soma.`,
+      };
+    }
   }
 
   const rawSum = terms.reduce((acc, term) => acc + term.sign * term.value, 0);
@@ -302,7 +363,7 @@ export function evaluateEarningsExpression(raw: string): EarningsExpressionResul
       previewValue: 0,
       isFormula,
       normalizedFormula: null,
-      error: 'O valor total ultrapassa o limite permitido (R$ 99.999.999,99).',
+      error: 'O valor total ultrapassa o limite permitido (R$ 100.000,00).',
     };
   }
 
@@ -339,6 +400,7 @@ export type TelegramCommand =
   | { type: 'desvincular' };
 
 export function parseTelegramCommand(text: string): TelegramCommand | null {
+  if (typeof text !== 'string' || text.length > MAX_MESSAGE_LENGTH) return null;
   const trimmed = text.trim();
   if (!trimmed.startsWith('/')) return null;
 
@@ -346,12 +408,13 @@ export function parseTelegramCommand(text: string): TelegramCommand | null {
   const rawCmd = (firstSpace === -1 ? trimmed : trimmed.slice(0, firstSpace)).toLowerCase();
   const cmdName = rawCmd.split('@')[0];
   const arg = firstSpace === -1 ? '' : trimmed.slice(firstSpace + 1).trim();
+  const firstArgToken = arg ? arg.split(/\s+/)[0].slice(0, 64).toUpperCase() : null;
 
   switch (cmdName) {
     case '/start':
-      return { type: 'start', code: arg ? arg.split(/\s+/)[0].toUpperCase() : null };
+      return { type: 'start', code: firstArgToken };
     case '/vincular':
-      return { type: 'vincular', code: arg ? arg.split(/\s+/)[0].toUpperCase() : null };
+      return { type: 'vincular', code: firstArgToken };
     case '/ajuda':
     case '/help':
       return { type: 'ajuda' };
@@ -386,6 +449,10 @@ function addDaysToDateStr(dateStr: string, deltaDays: number): string {
 }
 
 function isValidCalendarDate(year: number, month: number, day: number): boolean {
+  if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) {
+    return false;
+  }
+  if (year < MIN_VALID_YEAR || year > MAX_VALID_YEAR) return false;
   if (month < 1 || month > 12 || day < 1 || day > 31) return false;
   const dt = new Date(Date.UTC(year, month - 1, day));
   return (
@@ -396,6 +463,7 @@ function isValidCalendarDate(year: number, month: number, day: number): boolean 
 }
 
 export function parseDateToken(raw: string, todayStr: string): string | null {
+  if (typeof raw !== 'string' || raw.length > 32) return null;
   const normalized = raw
     .trim()
     .toLowerCase()
@@ -441,6 +509,7 @@ export function parseDateToken(raw: string, todayStr: string): string | null {
 }
 
 export function parseTimeToken(raw: string): string | null {
+  if (typeof raw !== 'string' || raw.length > 10) return null;
   const trimmed = raw.trim();
   const match = trimmed.match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
   if (!match) return null;
@@ -448,10 +517,12 @@ export function parseTimeToken(raw: string): string | null {
 }
 
 export function parseKmToken(raw: string): number | null {
+  if (typeof raw !== 'string' || raw.length > 24) return null;
   const cleaned = raw.trim().replace(/\s*km$/i, '').replace(/r\$/gi, '');
+  if (!cleaned || cleaned.length > MAX_NUMBER_TOKEN_LENGTH) return null;
   if (!/^\d+(?:[.,]\d+)?$/.test(cleaned)) return null;
   const parsed = Number(cleaned.replace(',', '.'));
-  if (!Number.isFinite(parsed) || parsed < 0 || parsed > 9999999.99) return null;
+  if (!Number.isFinite(parsed) || parsed < 0 || parsed > MAX_KM_VALUE) return null;
   return Math.round(parsed * 100) / 100;
 }
 
@@ -488,6 +559,7 @@ function parseLabeledMessage(body: string, todayStr: string): ParseDailyLogResul
   let m: RegExpExecArray | null;
 
   while ((m = accentedLabelPattern.exec(body)) !== null) {
+    if (matches.length >= 20) break;
     const key = normalizeLabelKey(m[1]);
     const fullMatch = m[0];
     const hasLeadingDelim =
@@ -546,9 +618,10 @@ function parseLabeledMessage(body: string, todayStr: string): ParseDailyLogResul
   if (fields.date) {
     const parsedDate = parseDateToken(fields.date, todayStr);
     if (!parsedDate) {
+      const safeDatePreview = fields.date.slice(0, 30);
       return {
         ok: false,
-        error: `Data inválida ("${fields.date}"). Use hoje, ontem, DD/MM ou DD/MM/AAAA.`,
+        error: `Data inválida ("${safeDatePreview}"). Use hoje, ontem, DD/MM ou DD/MM/AAAA.`,
       };
     }
     logDate = parsedDate;
@@ -572,6 +645,10 @@ function parseLabeledMessage(body: string, todayStr: string): ParseDailyLogResul
   }
   if (kmEnd <= kmStart) {
     return { ok: false, error: 'O KM Final deve ser maior que o KM Inicial.' };
+  }
+  const kmTotal = Number((kmEnd - kmStart).toFixed(1));
+  if (!Number.isFinite(kmTotal) || kmTotal <= 0 || kmTotal > MAX_DAILY_KM_TOTAL) {
+    return { ok: false, error: 'A distância percorrida no dia está fora do limite permitido.' };
   }
 
   const parsedEarnings = evaluateEarningsExpression(fields.earnings);
@@ -607,7 +684,7 @@ function parseLabeledMessage(body: string, todayStr: string): ParseDailyLogResul
       logDate,
       kmStart,
       kmEnd,
-      kmTotal: Number((kmEnd - kmStart).toFixed(1)),
+      kmTotal,
       earnings: parsedEarnings.value,
       isFormula: parsedEarnings.isFormula,
       normalizedFormula: parsedEarnings.normalizedFormula,
@@ -645,8 +722,26 @@ function tokenizePositionalInput(body: string): string[] {
 }
 
 export function parseDailyLogMessage(rawText: string, now: Date = new Date()): ParseDailyLogResult {
+  if (typeof rawText !== 'string') {
+    return {
+      ok: false,
+      error: 'Envie KM inicial, KM final e valor.\nExemplo: 10490 10620 250',
+    };
+  }
+
+  if (rawText.length > MAX_MESSAGE_LENGTH) {
+    return {
+      ok: false,
+      error: 'Mensagem muito longa. Envie no formato: KM_INICIAL KM_FINAL VALOR (ex.: 10490 10620 250).',
+    };
+  }
+
   const todayStr = getSaoPauloTodayStr(now);
-  let body = rawText.trim();
+  let body = rawText
+    .replace(/\r\n?/g, '\n')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/\n{2,}/g, '\n')
+    .trim();
 
   if (!body) {
     return {
@@ -663,7 +758,7 @@ export function parseDailyLogMessage(rawText: string, now: Date = new Date()): P
   }
 
   const tokens = tokenizePositionalInput(body);
-  if (tokens.length < 3) {
+  if (tokens.length < 3 || tokens.length > 20) {
     return {
       ok: false,
       error:
@@ -728,6 +823,11 @@ export function parseDailyLogMessage(rawText: string, now: Date = new Date()): P
     return { ok: false, error: 'O KM Final deve ser maior que o KM Inicial.' };
   }
 
+  const kmTotal = Number((kmEnd - kmStart).toFixed(1));
+  if (!Number.isFinite(kmTotal) || kmTotal <= 0 || kmTotal > MAX_DAILY_KM_TOTAL) {
+    return { ok: false, error: 'A distância percorrida no dia está fora do limite permitido.' };
+  }
+
   const parsedEarnings = evaluateEarningsExpression(valueTokens[2]);
   if (parsedEarnings.status !== 'valid' || parsedEarnings.value === null) {
     return {
@@ -742,7 +842,7 @@ export function parseDailyLogMessage(rawText: string, now: Date = new Date()): P
       logDate,
       kmStart,
       kmEnd,
-      kmTotal: Number((kmEnd - kmStart).toFixed(1)),
+      kmTotal,
       earnings: parsedEarnings.value,
       isFormula: parsedEarnings.isFormula,
       normalizedFormula: parsedEarnings.normalizedFormula,
@@ -781,30 +881,46 @@ export function computeDaySummaryMetrics(
   maintenanceItems: MaintenanceItemRow[],
   unexpectedCost: number
 ): DaySummaryMetrics {
-  const fuelPerKm =
-    settings.fuel_consumption_km_l > 0
-      ? settings.fuel_price_per_liter / settings.fuel_consumption_km_l
+  const safeKmTotal = Number.isFinite(kmTotal) && kmTotal > 0 ? kmTotal : 0;
+  const safeEarnings = Number.isFinite(earnings) && earnings >= 0 ? earnings : 0;
+  const safeUnexpected = Number.isFinite(unexpectedCost) && unexpectedCost > 0 ? unexpectedCost : 0;
+
+  const fuelConsumption = Number.isFinite(settings.fuel_consumption_km_l)
+    ? settings.fuel_consumption_km_l
+    : 0;
+  const fuelPrice =
+    Number.isFinite(settings.fuel_price_per_liter) && settings.fuel_price_per_liter > 0
+      ? settings.fuel_price_per_liter
       : 0;
+
+  const fuelPerKm = fuelConsumption > 0 ? fuelPrice / fuelConsumption : 0;
   const maintPerKm = maintenanceItems.reduce((acc, item) => {
-    if (!item.duration_km || item.duration_km <= 0) return acc;
+    if (
+      !Number.isFinite(item.duration_km) ||
+      item.duration_km <= 0 ||
+      !Number.isFinite(item.cost) ||
+      item.cost < 0
+    ) {
+      return acc;
+    }
     return acc + item.cost / item.duration_km;
   }, 0);
 
-  const fuelCost = kmTotal * fuelPerKm;
-  const maintenanceCost = kmTotal * maintPerKm;
-  const totalCost = fuelCost + maintenanceCost + unexpectedCost;
-  const netProfit = earnings - totalCost;
+  const fuelCost = safeKmTotal * fuelPerKm;
+  const maintenanceCost = safeKmTotal * maintPerKm;
+  const totalCost = fuelCost + maintenanceCost + safeUnexpected;
+  const netProfit = safeEarnings - totalCost;
 
   return {
-    kmTotal,
-    grossEarnings: earnings,
+    kmTotal: safeKmTotal,
+    grossEarnings: safeEarnings,
     fuelCost,
     maintenanceCost,
-    unexpectedCost,
+    unexpectedCost: safeUnexpected,
     totalCost,
     netProfit,
-    grossPerKm: kmTotal > 0 ? earnings / kmTotal : 0,
-    netPerKm: kmTotal > 0 ? netProfit / kmTotal : 0,
+    grossPerKm: safeKmTotal > 0 ? safeEarnings / safeKmTotal : 0,
+    netPerKm: safeKmTotal > 0 ? netProfit / safeKmTotal : 0,
   };
 }
 
@@ -829,7 +945,8 @@ export function formatDateWithWeekdayBR(dateStr: string): string {
 }
 
 export function formatBRL(value: number): string {
-  return value.toLocaleString('pt-BR', {
+  const safeValue = Number.isFinite(value) ? value : 0;
+  return safeValue.toLocaleString('pt-BR', {
     style: 'currency',
     currency: 'BRL',
     minimumFractionDigits: 2,

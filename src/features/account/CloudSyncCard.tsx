@@ -201,6 +201,7 @@ export function CloudSyncCard({
                 type="email"
                 autoComplete="email"
                 spellCheck={false}
+                maxLength={254}
                 required
                 placeholder="seuemail@exemplo.com"
                 value={authEmailInput}
@@ -220,6 +221,7 @@ export function CloudSyncCard({
                 autoComplete={authMode === 'login' ? 'current-password' : 'new-password'}
                 required
                 minLength={authMode === 'signup' ? 8 : 6}
+                maxLength={128}
                 placeholder={authMode === 'signup' ? 'Mínimo 8 caracteres' : 'Sua senha'}
                 value={authPasswordInput}
                 onChange={(e) => onAuthPasswordChange(e.target.value)}

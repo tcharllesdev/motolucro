@@ -142,6 +142,7 @@ export function EarningsInput({
           inputMode="text"
           autoComplete="off"
           spellCheck={false}
+          maxLength={160}
           required={required}
           disabled={disabled}
           placeholder={placeholder ?? defaultPlaceholder}

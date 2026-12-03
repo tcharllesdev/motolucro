@@ -104,6 +104,7 @@ export function UnexpectedExpensesPanel({
                 type="text"
                 inputMode="decimal"
                 autoComplete="off"
+                maxLength={15}
                 required
                 placeholder="Ex.: 45,00"
                 value={unexpAmount}
@@ -122,6 +123,7 @@ export function UnexpectedExpensesPanel({
               name="unexp-desc"
               type="text"
               autoComplete="off"
+              maxLength={200}
               required
               placeholder="Ex.: Pneu furado, cabo de embreagem…"
               value={unexpDesc}
@@ -203,6 +205,7 @@ export function UnexpectedExpensesPanel({
                           type="text"
                           inputMode="decimal"
                           autoComplete="off"
+                          maxLength={15}
                           required
                           value={unexpEditAmount}
                           onChange={(e) => onUnexpEditAmountChange(e.target.value)}
@@ -223,6 +226,7 @@ export function UnexpectedExpensesPanel({
                         name="unexp-edit-desc"
                         type="text"
                         autoComplete="off"
+                        maxLength={200}
                         required
                         value={unexpEditDesc}
                         onChange={(e) => onUnexpEditDescChange(e.target.value)}

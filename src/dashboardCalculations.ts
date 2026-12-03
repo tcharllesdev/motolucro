@@ -194,7 +194,10 @@ export function calculateMonthlyForecast(
   const workdaysSet = new Set(
     goals.workdays.length > 0 ? goals.workdays : DEFAULT_DASHBOARD_GOALS.workdays
   );
-  const dailyTarget = goals.dailyTarget > 0 ? goals.dailyTarget : DEFAULT_DASHBOARD_GOALS.dailyTarget;
+  const dailyTarget =
+    Number.isFinite(goals.dailyTarget) && goals.dailyTarget > 0
+      ? goals.dailyTarget
+      : DEFAULT_DASHBOARD_GOALS.dailyTarget;
 
   const monthLogs = logs.filter((l) => l.log_date.startsWith(monthStr));
   const summary = calculatePeriodSummary(
@@ -304,7 +307,11 @@ export function calculateWeeklyChart(
   unexpectedExpenses: UnexpectedExpense[],
   goals: DashboardGoals
 ): WeeklyChartData {
-  const dailyTarget = goals.dailyTarget > 0 ? goals.dailyTarget : DEFAULT_DASHBOARD_GOALS.dailyTarget;
+  const safeWeekOffset = Number.isFinite(weekOffset) ? Math.trunc(weekOffset) : 0;
+  const dailyTarget =
+    Number.isFinite(goals.dailyTarget) && goals.dailyTarget > 0
+      ? goals.dailyTarget
+      : DEFAULT_DASHBOARD_GOALS.dailyTarget;
   const workdaysSet = new Set(
     goals.workdays.length > 0 ? goals.workdays : DEFAULT_DASHBOARD_GOALS.workdays
   );
@@ -316,7 +323,7 @@ export function calculateWeeklyChart(
   const monday = new Date(
     todayDate.getFullYear(),
     todayDate.getMonth(),
-    todayDate.getDate() + diffToMonday + weekOffset * 7
+    todayDate.getDate() + diffToMonday + safeWeekOffset * 7
   );
 
   const rawDays: Array<Omit<WeeklyBarDay, 'heightPercent'>> = [];
@@ -350,7 +357,7 @@ export function calculateWeeklyChart(
 
     const dayUnexpected = unexpectedExpenses
       .filter((u) => u.expense_date === dateStr)
-      .reduce((acc, cur) => acc + (cur.amount || 0), 0);
+      .reduce((acc, cur) => acc + (Number.isFinite(cur.amount) && cur.amount > 0 ? cur.amount : 0), 0);
 
     const hasLog = dayLogs.length > 0;
     const dayTotalCost = dayFuelAndMaint + (hasLog ? dayUnexpected : 0);
@@ -403,14 +410,14 @@ export function calculateWeeklyChart(
   const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
   const rangeLabel = `${formatDateDM(monday)} – ${formatDateDM(sunday)}`;
   const weekTitle =
-    weekOffset === 0
+    safeWeekOffset === 0
       ? 'Esta semana'
-      : weekOffset === -1
+      : safeWeekOffset === -1
         ? 'Semana passada'
         : `Semana ${rangeLabel}`;
 
   return {
-    weekOffset,
+    weekOffset: safeWeekOffset,
     startDateStr: formatDateYMD(monday),
     endDateStr: formatDateYMD(sunday),
     rangeLabel,

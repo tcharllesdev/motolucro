@@ -67,10 +67,33 @@ import {
   formatCloudSyncFailure,
   formatDateShort,
 } from './utils/uiHelpers';
+import {
+  DEFAULT_TELEGRAM_CODE_LENGTH,
+  generateTelegramPairingCode,
+  sanitizeTelegramBotUsername,
+} from './utils/telegramSecurity';
+import {
+  MAX_BIKE_NAME_LEN,
+  MAX_DAILY_NOTES_LEN,
+  MAX_FUEL_CONSUMPTION,
+  MAX_FUEL_PRICE,
+  MAX_KM_ODOMETER,
+  MAX_MAINT_COST,
+  MAX_MAINT_DURATION,
+  MAX_MAINT_NAME_LEN,
+  MAX_UNEXP_AMOUNT,
+  MAX_UNEXP_DESC_LEN,
+  normalizeTimeHHMM,
+  parsePositiveDecimal,
+  roundTo2,
+  sanitizeBikeSettings,
+  sanitizeDailyLog,
+  sanitizeMaintenanceItem,
+  sanitizeUnexpectedExpense,
+} from './utils/dataSanitizers';
 
 const LS_LEGACY_SUPABASE_URL_KEY = 'motolucro_supabase_url';
 const LS_LEGACY_SUPABASE_ANON_KEY = 'motolucro_supabase_anon_key';
-const TELEGRAM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 type ViewType = MainTabType | 'conta';
 
@@ -81,20 +104,8 @@ interface UndoPayload {
   item: DailyLog | MaintenanceItem | UnexpectedExpense;
 }
 
-function generateTelegramPairingCode(length = 8): string {
-  const bytes = new Uint8Array(length);
-  crypto.getRandomValues(bytes);
-  let code = '';
-  for (let i = 0; i < length; i += 1) {
-    code += TELEGRAM_CODE_ALPHABET[bytes[i] % TELEGRAM_CODE_ALPHABET.length];
-  }
-  return code;
-}
-
 function getTelegramBotUsername(): string {
-  const raw = import.meta.env.VITE_TELEGRAM_BOT_USERNAME;
-  if (typeof raw !== 'string') return '';
-  return raw.trim().replace(/^@+/, '');
+  return sanitizeTelegramBotUsername(import.meta.env.VITE_TELEGRAM_BOT_USERNAME);
 }
 
 function formatTelegramTime(isoString: string): string {
@@ -180,6 +191,7 @@ export default function App() {
     goals: dashboardGoals,
     setDailyTarget: setDashboardDailyTarget,
     toggleWorkday: toggleDashboardWorkday,
+    resetGoals: resetDashboardGoals,
   } = useDashboardGoals();
 
   // Navegação principal (4 abas amplas) + tela Conta via Header
@@ -195,11 +207,15 @@ export default function App() {
     unexp: false,
   });
 
+  // Invalida respostas assíncronas em voo caso o usuário faça logout durante um pull/fetch
+  const authSessionGenerationRef = useRef(0);
+
   // Estado principal (com fallback imediato para dados salvos no aparelho + dados de exemplo)
   const [settings, setSettings] = useState<BikeSettings>(() => {
     try {
       const saved = localStorage.getItem(LS_SETTINGS_KEY);
-      return saved ? JSON.parse(saved) : createDemoSettings();
+      if (!saved) return createDemoSettings();
+      return sanitizeBikeSettings(JSON.parse(saved), createDemoSettings());
     } catch {
       return createDemoSettings();
     }
@@ -208,8 +224,12 @@ export default function App() {
   const [maintenanceItems, setMaintenanceItems] = useState<MaintenanceItem[]>(() => {
     try {
       const saved = localStorage.getItem(LS_MAINT_KEY);
-      const raw: MaintenanceItem[] = saved ? JSON.parse(saved) : DEFAULT_MAINTENANCE_ITEMS;
-      return raw.map((item) => ({ ...item, id: ensureValidUuid(item.id) }));
+      if (!saved) return createDemoMaintenanceItems();
+      const parsed: unknown = JSON.parse(saved);
+      if (!Array.isArray(parsed)) return createDemoMaintenanceItems();
+      return parsed
+        .map((item) => sanitizeMaintenanceItem(item))
+        .filter((item): item is MaintenanceItem => item !== null);
     } catch {
       return createDemoMaintenanceItems();
     }
@@ -218,8 +238,14 @@ export default function App() {
   const [dailyLogs, setDailyLogs] = useState<DailyLog[]>(() => {
     try {
       const saved = localStorage.getItem(LS_LOGS_KEY);
-      const raw: DailyLog[] = saved ? JSON.parse(saved) : SEED_DAILY_LOGS;
-      return sortDailyLogsDesc(raw.map((log) => ({ ...log, id: ensureValidUuid(log.id) })));
+      if (!saved) return createDemoDailyLogs();
+      const parsed: unknown = JSON.parse(saved);
+      if (!Array.isArray(parsed)) return createDemoDailyLogs();
+      return sortDailyLogsDesc(
+        parsed
+          .map((log) => sanitizeDailyLog(log))
+          .filter((log): log is DailyLog => log !== null)
+      );
     } catch {
       return createDemoDailyLogs();
     }
@@ -228,8 +254,12 @@ export default function App() {
   const [unexpectedExpenses, setUnexpectedExpenses] = useState<UnexpectedExpense[]>(() => {
     try {
       const saved = localStorage.getItem(LS_UNEXPECTED_KEY);
-      const raw: UnexpectedExpense[] = saved ? JSON.parse(saved) : DEFAULT_UNEXPECTED_EXPENSES;
-      return raw.map((u) => ({ ...u, id: ensureValidUuid(u.id) }));
+      if (!saved) return createDemoUnexpectedExpenses();
+      const parsed: unknown = JSON.parse(saved);
+      if (!Array.isArray(parsed)) return createDemoUnexpectedExpenses();
+      return parsed
+        .map((u) => sanitizeUnexpectedExpense(u))
+        .filter((u): u is UnexpectedExpense => u !== null);
     } catch {
       return createDemoUnexpectedExpenses();
     }
@@ -284,13 +314,17 @@ export default function App() {
   const [settingsSavedToast, setSettingsSavedToast] = useState(false);
   const settingsSavedTimerRef = useRef<number | null>(null);
 
-  // Persistência local automática a cada mudança
+  // Persistência local automática a cada mudança (tolerante a quota/modo privado)
   useEffect(() => {
     if (skipPersistRef.current.settings) {
       skipPersistRef.current.settings = false;
       return;
     }
-    localStorage.setItem(LS_SETTINGS_KEY, JSON.stringify(settings));
+    try {
+      localStorage.setItem(LS_SETTINGS_KEY, JSON.stringify(settings));
+    } catch {
+      // fallback silencioso se storage estiver indisponível ou cheio
+    }
   }, [settings]);
 
   useEffect(() => {
@@ -298,7 +332,11 @@ export default function App() {
       skipPersistRef.current.maint = false;
       return;
     }
-    localStorage.setItem(LS_MAINT_KEY, JSON.stringify(maintenanceItems));
+    try {
+      localStorage.setItem(LS_MAINT_KEY, JSON.stringify(maintenanceItems));
+    } catch {
+      // fallback silencioso se storage estiver indisponível ou cheio
+    }
   }, [maintenanceItems]);
 
   useEffect(() => {
@@ -306,7 +344,11 @@ export default function App() {
       skipPersistRef.current.logs = false;
       return;
     }
-    localStorage.setItem(LS_LOGS_KEY, JSON.stringify(dailyLogs));
+    try {
+      localStorage.setItem(LS_LOGS_KEY, JSON.stringify(dailyLogs));
+    } catch {
+      // fallback silencioso se storage estiver indisponível ou cheio
+    }
   }, [dailyLogs]);
 
   useEffect(() => {
@@ -314,7 +356,11 @@ export default function App() {
       skipPersistRef.current.unexp = false;
       return;
     }
-    localStorage.setItem(LS_UNEXPECTED_KEY, JSON.stringify(unexpectedExpenses));
+    try {
+      localStorage.setItem(LS_UNEXPECTED_KEY, JSON.stringify(unexpectedExpenses));
+    } catch {
+      // fallback silencioso se storage estiver indisponível ou cheio
+    }
   }, [unexpectedExpenses]);
 
   // Estado de Autenticação na Nuvem
@@ -482,12 +528,13 @@ export default function App() {
     }
     const client = getSupabaseClient();
     if (!client || !userId) return;
+    const safeSettings = sanitizeBikeSettings(nextSettings, createDemoSettings());
     try {
       const { error } = await client.from('bike_settings').upsert({
         user_id: userId,
-        bike_name: nextSettings.bike_name,
-        fuel_consumption_km_l: nextSettings.fuel_consumption_km_l,
-        fuel_price_per_liter: nextSettings.fuel_price_per_liter,
+        bike_name: safeSettings.bike_name,
+        fuel_consumption_km_l: safeSettings.fuel_consumption_km_l,
+        fuel_price_per_liter: safeSettings.fuel_price_per_liter,
         updated_at: new Date().toISOString(),
       });
       if (error) {
@@ -504,19 +551,18 @@ export default function App() {
   }
 
   function commitBikeSettingsFromInputs() {
-    const parsedConsumption = parseFloat(fuelConsumptionInput.replace(',', '.'));
-    const parsedPrice = parseFloat(fuelPriceInput.replace(',', '.'));
     const nextConsumption =
-      !Number.isNaN(parsedConsumption) && parsedConsumption > 0
-        ? parsedConsumption
-        : settings.fuel_consumption_km_l;
+      parsePositiveDecimal(fuelConsumptionInput, MAX_FUEL_CONSUMPTION) ??
+      settings.fuel_consumption_km_l;
     const nextPrice =
-      !Number.isNaN(parsedPrice) && parsedPrice > 0
-        ? parsedPrice
-        : settings.fuel_price_per_liter;
+      parsePositiveDecimal(fuelPriceInput, MAX_FUEL_PRICE) ??
+      settings.fuel_price_per_liter;
+    const nextBikeName =
+      settings.bike_name.trim().slice(0, MAX_BIKE_NAME_LEN) || DEFAULT_BIKE_SETTINGS.bike_name;
 
     const next: BikeSettings = {
       ...settings,
+      bike_name: nextBikeName,
       fuel_consumption_km_l: nextConsumption,
       fuel_price_per_liter: nextPrice,
     };
@@ -532,6 +578,7 @@ export default function App() {
   ): Promise<{ link: TelegramLink | null; error: string | null }> {
     const client = getSupabaseClient();
     if (!client) return { link: null, error: null };
+    const sessionGen = authSessionGenerationRef.current;
     try {
       const { data, error } = await client
         .from('telegram_links')
@@ -540,6 +587,10 @@ export default function App() {
         )
         .eq('user_id', uid)
         .maybeSingle();
+
+      if (authSessionGenerationRef.current !== sessionGen) {
+        return { link: null, error: null };
+      }
 
       if (error) {
         if (!silentOnError) {
@@ -559,6 +610,9 @@ export default function App() {
       }
       return { link: nextLink, error: null };
     } catch {
+      if (authSessionGenerationRef.current !== sessionGen) {
+        return { link: null, error: null };
+      }
       if (!silentOnError) {
         setTelegramError('Não deu para conferir o Telegram agora. Confira a internet e tente de novo.');
       }
@@ -573,14 +627,14 @@ export default function App() {
       return;
     }
 
+    const sessionGen = authSessionGenerationRef.current;
     setTelegramLoading(true);
     setTelegramError('');
     setTelegramInfo('');
     setTelegramCopied(false);
 
     try {
-      const code = generateTelegramPairingCode(8);
-      const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+      const code = generateTelegramPairingCode(DEFAULT_TELEGRAM_CODE_LENGTH);
 
       const { error: deleteErr } = await client
         .from('telegram_link_codes')
@@ -590,22 +644,35 @@ export default function App() {
 
       if (deleteErr) throw deleteErr;
 
-      const { error: insertErr } = await client
+      // Não envia expires_at do cliente: o servidor/trigger define validade oficial de 10 min
+      // (elimina falhas por relógio desajustado / clock skew no celular do usuário)
+      const { data: insertedCode, error: insertErr } = await client
         .from('telegram_link_codes')
         .insert({
           user_id: userId,
           code,
-          expires_at: expiresAt,
-        });
+        })
+        .select('expires_at')
+        .single();
 
       if (insertErr) throw insertErr;
+      if (authSessionGenerationRef.current !== sessionGen) return;
+
+      const serverExpiresAt =
+        typeof insertedCode?.expires_at === 'string' && insertedCode.expires_at
+          ? insertedCode.expires_at
+          : new Date(Date.now() + 10 * 60 * 1000).toISOString();
 
       setTelegramCode(code);
-      setTelegramCodeExpiresAt(expiresAt);
+      setTelegramCodeExpiresAt(serverExpiresAt);
     } catch {
-      setTelegramError('Não deu para gerar o código agora. Confira a internet e tente de novo.');
+      if (authSessionGenerationRef.current === sessionGen) {
+        setTelegramError('Não deu para gerar o código agora. Confira a internet e tente de novo.');
+      }
     } finally {
-      setTelegramLoading(false);
+      if (authSessionGenerationRef.current === sessionGen) {
+        setTelegramLoading(false);
+      }
     }
   }
 
@@ -684,6 +751,7 @@ export default function App() {
   async function pullFromSupabase(uid: string, forceOverwriteFromRemote = false) {
     const client = getSupabaseClient();
     if (!client) return;
+    const sessionGen = authSessionGenerationRef.current;
     setSyncing(true);
     setCloudErrorBanner('');
     try {
@@ -693,6 +761,7 @@ export default function App() {
       // Se existem alterações locais pertencentes a esta conta, não sobrescreve no pull automático
       if (!forceOverwriteFromRemote && hasPending && currentPending.pendingUserId === uid) {
         await fetchTelegramLinkStatus(uid, true);
+        if (authSessionGenerationRef.current !== sessionGen) return;
         setAuthStatus({
           kind: 'warning',
           text: 'Você tem alterações só neste aparelho. Toque em “Subir para nuvem” para salvar tudo.',
@@ -711,6 +780,8 @@ export default function App() {
           .order('expense_date', { ascending: false }),
       ]);
 
+      if (authSessionGenerationRef.current !== sessionGen) return;
+
       const firstErr =
         settingsRes.error || maintRes.error || logsRes.error || unexpRes.error;
       if (firstErr) {
@@ -718,6 +789,7 @@ export default function App() {
       }
 
       await fetchTelegramLinkStatus(uid, true);
+      if (authSessionGenerationRef.current !== sessionGen) return;
 
       const hasRemoteData =
         Boolean(settingsRes.data) ||
@@ -874,18 +946,23 @@ export default function App() {
         text: 'Tudo atualizado com a nuvem!',
       });
     } catch {
-      setAuthStatus({
-        kind: 'error',
-        text: 'Não deu para baixar seus dados agora. Confira a internet e tente de novo.',
-      });
+      if (authSessionGenerationRef.current === sessionGen) {
+        setAuthStatus({
+          kind: 'error',
+          text: 'Não deu para baixar seus dados agora. Confira a internet e tente de novo.',
+        });
+      }
     } finally {
-      setSyncing(false);
+      if (authSessionGenerationRef.current === sessionGen) {
+        setSyncing(false);
+      }
     }
   }
 
   async function pushAllToSupabase() {
     const client = getSupabaseClient();
     if (!client || !userId) return;
+    const sessionGen = authSessionGenerationRef.current;
     setSyncing(true);
     setAuthStatus({
       kind: 'info',
@@ -923,21 +1000,21 @@ export default function App() {
         if (unexpDelErr) throw unexpDelErr;
       }
 
-      // 1. Upsert bike_settings
+      // 1. Upsert bike_settings (sanitizado contra CHECK constraints)
+      const safeSettings = sanitizeBikeSettings(settings, createDemoSettings());
       const { error: settingsErr } = await client.from('bike_settings').upsert({
         user_id: userId,
-        bike_name: settings.bike_name,
-        fuel_consumption_km_l: settings.fuel_consumption_km_l,
-        fuel_price_per_liter: settings.fuel_price_per_liter,
+        bike_name: safeSettings.bike_name,
+        fuel_consumption_km_l: safeSettings.fuel_consumption_km_l,
+        fuel_price_per_liter: safeSettings.fuel_price_per_liter,
         updated_at: new Date().toISOString(),
       });
       if (settingsErr) throw settingsErr;
 
       // 2. Upsert seguro de maintenance_items
-      const normalizedMaint = maintenanceItems.map((m) => ({
-        ...m,
-        id: ensureValidUuid(m.id),
-      }));
+      const normalizedMaint = maintenanceItems
+        .map((m) => sanitizeMaintenanceItem(m))
+        .filter((m): m is MaintenanceItem => m !== null);
       if (normalizedMaint.length > 0) {
         const { error: maintUpsertErr } = await client.from('maintenance_items').upsert(
           normalizedMaint.map((m) => ({
@@ -953,10 +1030,9 @@ export default function App() {
       }
 
       // 3. Upsert seguro de daily_logs
-      const normalizedLogs = dailyLogs.map((l) => ({
-        ...l,
-        id: ensureValidUuid(l.id),
-      }));
+      const normalizedLogs = dailyLogs
+        .map((l) => sanitizeDailyLog(l))
+        .filter((l): l is DailyLog => l !== null);
       if (normalizedLogs.length > 0) {
         const { error: logsUpsertErr } = await client.from('daily_logs').upsert(
           normalizedLogs.map((l) => ({
@@ -977,10 +1053,9 @@ export default function App() {
       }
 
       // 4. Upsert seguro de unexpected_expenses
-      const normalizedUnexp = unexpectedExpenses.map((u) => ({
-        ...u,
-        id: ensureValidUuid(u.id),
-      }));
+      const normalizedUnexp = unexpectedExpenses
+        .map((u) => sanitizeUnexpectedExpense(u))
+        .filter((u): u is UnexpectedExpense => u !== null);
       if (normalizedUnexp.length > 0) {
         const { error: unexpUpsertErr } = await client.from('unexpected_expenses').upsert(
           normalizedUnexp.map((u) => ({
@@ -995,21 +1070,28 @@ export default function App() {
         if (unexpUpsertErr) throw unexpUpsertErr;
       }
 
+      if (authSessionGenerationRef.current !== sessionGen) return;
+
       applyPendingSyncUpdate(() => clearPendingSyncState(), false);
       await pullFromSupabase(userId, true);
+      if (authSessionGenerationRef.current !== sessionGen) return;
       setAuthStatus({
         kind: 'success',
         text: 'Tudo salvo na nuvem com segurança!',
       });
     } catch {
-      const msg = 'Não deu para enviar para a nuvem agora. Confira a internet e tente de novo.';
-      setAuthStatus({
-        kind: 'error',
-        text: msg,
-      });
-      setCloudErrorBanner(msg);
+      if (authSessionGenerationRef.current === sessionGen) {
+        const msg = 'Não deu para enviar para a nuvem agora. Confira a internet e tente de novo.';
+        setAuthStatus({
+          kind: 'error',
+          text: msg,
+        });
+        setCloudErrorBanner(msg);
+      }
     } finally {
-      setSyncing(false);
+      if (authSessionGenerationRef.current === sessionGen) {
+        setSyncing(false);
+      }
     }
   }
 
@@ -1266,16 +1348,26 @@ export default function App() {
       return;
     }
 
-    const start = parseFloat(kmStart.replace(',', '.'));
-    const end = parseFloat(kmEnd.replace(',', '.'));
-    if (Number.isNaN(start) || Number.isNaN(end) || end <= start) {
-      setFormError('O KM final precisa ser maior que o KM inicial. Confira o odômetro.');
+    const rawStart = parseFloat(kmStart.replace(',', '.'));
+    const rawEnd = parseFloat(kmEnd.replace(',', '.'));
+    const start = Number.isFinite(rawStart) ? roundTo2(rawStart) : NaN;
+    const end = Number.isFinite(rawEnd) ? roundTo2(rawEnd) : NaN;
+    if (
+      !Number.isFinite(start) ||
+      !Number.isFinite(end) ||
+      start < 0 ||
+      end > MAX_KM_ODOMETER ||
+      end <= start
+    ) {
+      setFormError('O KM final precisa ser maior que o KM inicial (e dentro do limite do odômetro).');
       document.getElementById('log-km-end')?.focus();
       return;
     }
 
     const val = parsedEarnings.value;
-    const totalKm = Number((end - start).toFixed(1));
+    const totalKm = Math.min(MAX_KM_ODOMETER, Number((end - start).toFixed(1)));
+    const safeStartTime = normalizeTimeHHMM(startTime);
+    const safeEndTime = normalizeTimeHHMM(endTime);
     const existingLog = editingMainLogId
       ? dailyLogs.find((item) => item.id === editingMainLogId)
       : dailyLogs.find((item) => item.log_date === logDate);
@@ -1289,9 +1381,9 @@ export default function App() {
       km_start: start,
       km_end: end,
       km_total: totalKm,
-      start_time: startTime,
-      end_time: endTime,
-      notes: existingLog?.notes || '',
+      start_time: safeStartTime,
+      end_time: safeEndTime,
+      notes: (existingLog?.notes || '').slice(0, MAX_DAILY_NOTES_LEN),
     };
 
     const updated = sortDailyLogsDesc([
@@ -1397,13 +1489,14 @@ export default function App() {
   async function handleAddMaintenanceItem(e: React.FormEvent) {
     e.preventDefault();
     setMaintFormError('');
-    const cost = parseFloat(newMaintCost.replace(',', '.')) || 0;
-    const duration = parseFloat(newMaintDuration.replace(',', '.')) || 0;
-    if (!newMaintName.trim() || cost <= 0 || duration <= 0) {
+    const trimmedName = newMaintName.trim().slice(0, MAX_MAINT_NAME_LEN);
+    const cost = parsePositiveDecimal(newMaintCost, MAX_MAINT_COST);
+    const duration = parsePositiveDecimal(newMaintDuration, MAX_MAINT_DURATION);
+    if (!trimmedName || cost === null || duration === null) {
       setMaintFormError('Informe o nome da peça, valor maior que zero e quantos km ela dura.');
-      if (!newMaintName.trim()) {
+      if (!trimmedName) {
         document.getElementById('new-maint-name')?.focus();
-      } else if (cost <= 0) {
+      } else if (cost === null) {
         document.getElementById('new-maint-cost')?.focus();
       } else {
         document.getElementById('new-maint-duration')?.focus();
@@ -1413,7 +1506,7 @@ export default function App() {
 
     const item: MaintenanceItem = {
       id: generateUuid(),
-      name: newMaintName.trim(),
+      name: trimmedName,
       cost,
       duration_km: duration,
     };
@@ -1461,16 +1554,17 @@ export default function App() {
   async function handleSaveInlineMaintEdit(e: React.FormEvent, original: MaintenanceItem) {
     e.preventDefault();
     setMaintEditError('');
-    const cost = parseFloat(maintEditCost.replace(',', '.')) || 0;
-    const duration = parseFloat(maintEditDuration.replace(',', '.')) || 0;
-    if (!maintEditName.trim() || cost <= 0 || duration <= 0) {
+    const trimmedName = maintEditName.trim().slice(0, MAX_MAINT_NAME_LEN);
+    const cost = parsePositiveDecimal(maintEditCost, MAX_MAINT_COST);
+    const duration = parsePositiveDecimal(maintEditDuration, MAX_MAINT_DURATION);
+    if (!trimmedName || cost === null || duration === null) {
       setMaintEditError('Informe nome, valor maior que zero e quantos km ela dura.');
       return;
     }
 
     const updated: MaintenanceItem = {
       id: ensureValidUuid(original.id),
-      name: maintEditName.trim(),
+      name: trimmedName,
       cost,
       duration_km: duration,
     };
@@ -1541,15 +1635,16 @@ export default function App() {
   async function handleAddUnexpected(e: React.FormEvent) {
     e.preventDefault();
     setUnexpFormError('');
-    const amount = parseFloat(unexpAmount.replace(',', '.')) || 0;
+    const trimmedDesc = unexpDesc.trim().slice(0, MAX_UNEXP_DESC_LEN);
+    const amount = parsePositiveDecimal(unexpAmount, MAX_UNEXP_AMOUNT);
     if (!unexpDate) {
       setUnexpFormError('Escolha a data do imprevisto.');
       document.getElementById('unexp-date')?.focus();
       return;
     }
-    if (!unexpDesc.trim() || amount <= 0) {
-      setUnexpFormError('Informe o que aconteceu e um valor maior que zero.');
-      if (amount <= 0) {
+    if (!trimmedDesc || amount === null) {
+      setUnexpFormError('Informe o que aconteceu e um valor válido maior que zero.');
+      if (amount === null) {
         document.getElementById('unexp-amount')?.focus();
       } else {
         document.getElementById('unexp-desc')?.focus();
@@ -1560,7 +1655,7 @@ export default function App() {
     const exp: UnexpectedExpense = {
       id: generateUuid(),
       expense_date: unexpDate,
-      description: unexpDesc.trim(),
+      description: trimmedDesc,
       amount,
     };
 
@@ -1606,20 +1701,21 @@ export default function App() {
   async function handleSaveInlineUnexpEdit(e: React.FormEvent, original: UnexpectedExpense) {
     e.preventDefault();
     setUnexpEditError('');
-    const amount = parseFloat(unexpEditAmount.replace(',', '.')) || 0;
+    const trimmedDesc = unexpEditDesc.trim().slice(0, MAX_UNEXP_DESC_LEN);
+    const amount = parsePositiveDecimal(unexpEditAmount, MAX_UNEXP_AMOUNT);
     if (!unexpEditDate) {
       setUnexpEditError('Escolha a data do imprevisto.');
       return;
     }
-    if (!unexpEditDesc.trim() || amount <= 0) {
-      setUnexpEditError('Preencha a descrição e um valor maior que zero.');
+    if (!trimmedDesc || amount === null) {
+      setUnexpEditError('Preencha a descrição e um valor válido maior que zero.');
       return;
     }
 
     const updated: UnexpectedExpense = {
       id: ensureValidUuid(original.id),
       expense_date: unexpEditDate,
-      description: unexpEditDesc.trim(),
+      description: trimmedDesc,
       amount,
     };
 
@@ -1809,6 +1905,7 @@ export default function App() {
         if (data.session?.user) {
           setUserEmail(data.session.user.email ?? 'Logado');
           setUserId(data.session.user.id);
+          setAuthPasswordInput('');
           await pullFromSupabase(data.session.user.id);
         } else {
           setUserEmail(null);
@@ -1828,6 +1925,7 @@ export default function App() {
           const newUid = data.session.user.id;
           setUserEmail(data.session.user.email ?? 'Logado');
           setUserId(newUid);
+          setAuthPasswordInput('');
           applyPendingSyncUpdate((prev) => {
             if (hasPendingSyncChanges(prev)) {
               return setPendingUserId(prev, newUid);
@@ -1845,6 +1943,7 @@ export default function App() {
         } else if (data.user) {
           setUserEmail(null);
           setUserId(null);
+          setAuthPasswordInput('');
           setAuthStatus({
             kind: 'warning',
             text: 'Conta criada! Confira sua caixa de entrada e clique no link para confirmar seu e-mail.',
@@ -1869,6 +1968,10 @@ export default function App() {
   }
 
   async function handleLogout() {
+    // Invalida imediatamente qualquer pull/fetch em andamento para não ressuscitar dados após sair
+    authSessionGenerationRef.current += 1;
+    setSyncing(false);
+
     let hadSignOutError = false;
     const client = getSupabaseClient();
     if (client) {
@@ -1876,19 +1979,40 @@ export default function App() {
         const { error } = await client.auth.signOut();
         if (error) {
           hadSignOutError = true;
+          await client.auth.signOut({ scope: 'local' }).catch(() => {});
         }
       } catch {
         hadSignOutError = true;
+        await client.auth.signOut({ scope: 'local' }).catch(() => {});
       }
     }
 
-    // Limpa todas as chaves do MotoLucro do aparelho
-    localStorage.removeItem(LS_SETTINGS_KEY);
-    localStorage.removeItem(LS_MAINT_KEY);
-    localStorage.removeItem(LS_LOGS_KEY);
-    localStorage.removeItem(LS_UNEXPECTED_KEY);
-    localStorage.removeItem(LS_LEGACY_SUPABASE_URL_KEY);
-    localStorage.removeItem(LS_LEGACY_SUPABASE_ANON_KEY);
+    // Cancela timers pendentes antes de resetar estado
+    if (saveToastTimerRef.current !== null) {
+      window.clearTimeout(saveToastTimerRef.current);
+      saveToastTimerRef.current = null;
+    }
+    if (kmHighlightTimerRef.current !== null) {
+      window.clearTimeout(kmHighlightTimerRef.current);
+      kmHighlightTimerRef.current = null;
+    }
+    if (settingsSavedTimerRef.current !== null) {
+      window.clearTimeout(settingsSavedTimerRef.current);
+      settingsSavedTimerRef.current = null;
+    }
+
+    // Limpa todas as chaves de dados do usuário do MotoLucro neste aparelho
+    try {
+      localStorage.removeItem(LS_SETTINGS_KEY);
+      localStorage.removeItem(LS_MAINT_KEY);
+      localStorage.removeItem(LS_LOGS_KEY);
+      localStorage.removeItem(LS_UNEXPECTED_KEY);
+      localStorage.removeItem(LS_LEGACY_SUPABASE_URL_KEY);
+      localStorage.removeItem(LS_LEGACY_SUPABASE_ANON_KEY);
+    } catch {
+      // fallback silencioso se storage estiver indisponível
+    }
+    resetDashboardGoals();
     applyPendingSyncUpdate(() => clearPendingSyncState(), false);
 
     skipPersistRef.current = {
@@ -1904,6 +2028,7 @@ export default function App() {
     const demoUnexpected = createDemoUnexpectedExpenses();
     const demoLatestKm = demoLogs.find((l) => l.km_end > 0)?.km_end ?? 0;
     const freshToday = getLocalTodayStr();
+    const freshMonth = freshToday.slice(0, 7);
 
     setUserEmail(null);
     setUserId(null);
@@ -1930,7 +2055,9 @@ export default function App() {
     setMaintenanceItems(demoMaintenance);
     setDailyLogs(demoLogs);
     setUnexpectedExpenses(demoUnexpected);
-    setSelectedMonth(freshToday.slice(0, 7));
+    setSelectedMonth(freshMonth);
+    setDashboardMonth(freshMonth);
+    setDashboardWeekOffset(0);
 
     setUndoData(null);
     setConfirmDeleteId(null);
@@ -1993,7 +2120,7 @@ export default function App() {
     a.href = url;
     a.download = `motolucro-backup-${todayStr}.json`;
     a.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   function handleSelectBottomTab(tab: MainTabType) {
@@ -2220,8 +2347,9 @@ export default function App() {
               hasUnsavedBikeDraft,
               settingsSavedToast,
               onBikeNameChange: (nextName) => {
-                if (nextName !== settings.bike_name) {
-                  setSettings({ ...settings, bike_name: nextName });
+                const clippedName = nextName.slice(0, MAX_BIKE_NAME_LEN);
+                if (clippedName !== settings.bike_name) {
+                  setSettings({ ...settings, bike_name: clippedName });
                   setHasUnsavedBikeDraft(true);
                   applyPendingSyncUpdate((prev) => markSettingsDirty(prev, userId));
                 }
@@ -2234,8 +2362,8 @@ export default function App() {
               onFuelConsumptionChange: (raw) => {
                 setFuelConsumptionInput(raw);
                 setHasUnsavedBikeDraft(true);
-                const parsed = parseFloat(raw.replace(',', '.'));
-                if (!Number.isNaN(parsed) && parsed > 0 && parsed !== settings.fuel_consumption_km_l) {
+                const parsed = parsePositiveDecimal(raw, MAX_FUEL_CONSUMPTION);
+                if (parsed !== null && parsed !== settings.fuel_consumption_km_l) {
                   setSettings((prev) => ({ ...prev, fuel_consumption_km_l: parsed }));
                   applyPendingSyncUpdate((prev) => markSettingsDirty(prev, userId));
                 }
@@ -2248,8 +2376,8 @@ export default function App() {
               onFuelPriceChange: (raw) => {
                 setFuelPriceInput(raw);
                 setHasUnsavedBikeDraft(true);
-                const parsed = parseFloat(raw.replace(',', '.'));
-                if (!Number.isNaN(parsed) && parsed > 0 && parsed !== settings.fuel_price_per_liter) {
+                const parsed = parsePositiveDecimal(raw, MAX_FUEL_PRICE);
+                if (parsed !== null && parsed !== settings.fuel_price_per_liter) {
                   setSettings((prev) => ({ ...prev, fuel_price_per_liter: parsed }));
                   applyPendingSyncUpdate((prev) => markSettingsDirty(prev, userId));
                 }

@@ -146,6 +146,7 @@ export function DailyEntryCard({
               type="text"
               inputMode="decimal"
               autoComplete="off"
+              maxLength={15}
               required
               placeholder="Ex.: 42150"
               value={kmStart}
@@ -183,6 +184,7 @@ export function DailyEntryCard({
               type="text"
               inputMode="decimal"
               autoComplete="off"
+              maxLength={15}
               required
               placeholder="Ex.: 42262"
               value={kmEnd}

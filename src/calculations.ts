@@ -54,9 +54,29 @@ export function sortDailyLogsDesc(logs: DailyLog[]): DailyLog[] {
 
 export function calcHoursWorked(startTime?: string, endTime?: string): number {
   if (!startTime || !endTime) return 0;
-  const [sh, sm] = startTime.split(':').map(Number);
-  const [eh, em] = endTime.split(':').map(Number);
-  if (isNaN(sh) || isNaN(sm) || isNaN(eh) || isNaN(em)) return 0;
+  const startParts = startTime.split(':');
+  const endParts = endTime.split(':');
+  if (startParts.length !== 2 || endParts.length !== 2) return 0;
+  const sh = Number(startParts[0]);
+  const sm = Number(startParts[1]);
+  const eh = Number(endParts[0]);
+  const em = Number(endParts[1]);
+  if (
+    !Number.isInteger(sh) ||
+    !Number.isInteger(sm) ||
+    !Number.isInteger(eh) ||
+    !Number.isInteger(em) ||
+    sh < 0 ||
+    sh > 23 ||
+    sm < 0 ||
+    sm > 59 ||
+    eh < 0 ||
+    eh > 23 ||
+    em < 0 ||
+    em > 59
+  ) {
+    return 0;
+  }
 
   const startMins = sh * 60 + sm;
   let endMins = eh * 60 + em;
@@ -70,13 +90,27 @@ export function calcHoursWorked(startTime?: string, endTime?: string): number {
 
 export function calcMaintenanceCostPerKm(items: MaintenanceItem[]): number {
   return items.reduce((acc, item) => {
-    if (!item.duration_km || item.duration_km <= 0) return acc;
+    if (
+      !Number.isFinite(item.duration_km) ||
+      item.duration_km <= 0 ||
+      !Number.isFinite(item.cost) ||
+      item.cost < 0
+    ) {
+      return acc;
+    }
     return acc + item.cost / item.duration_km;
   }, 0);
 }
 
 export function calcFuelCostPerKm(settings: BikeSettings): number {
-  if (!settings.fuel_consumption_km_l || settings.fuel_consumption_km_l <= 0) return 0;
+  if (
+    !Number.isFinite(settings.fuel_consumption_km_l) ||
+    settings.fuel_consumption_km_l <= 0 ||
+    !Number.isFinite(settings.fuel_price_per_liter) ||
+    settings.fuel_price_per_liter < 0
+  ) {
+    return 0;
+  }
   return settings.fuel_price_per_liter / settings.fuel_consumption_km_l;
 }
 
@@ -117,9 +151,12 @@ export function calculateDayMetrics(
   maintenanceItems: MaintenanceItem[],
   unexpectedExpenses: UnexpectedExpense[] = []
 ): DayMetrics {
-  const kmRodado = log.km_total > 0 ? log.km_total : Math.max(0, log.km_end - log.km_start);
+  const safeKmTotal = Number.isFinite(log.km_total) && log.km_total > 0 ? log.km_total : 0;
+  const safeKmStart = Number.isFinite(log.km_start) && log.km_start >= 0 ? log.km_start : 0;
+  const safeKmEnd = Number.isFinite(log.km_end) && log.km_end >= 0 ? log.km_end : 0;
+  const kmRodado = safeKmTotal > 0 ? safeKmTotal : Math.max(0, safeKmEnd - safeKmStart);
   const hoursWorked = calcHoursWorked(log.start_time, log.end_time);
-  const grossEarnings = log.earnings || 0;
+  const grossEarnings = Number.isFinite(log.earnings) && log.earnings >= 0 ? log.earnings : 0;
 
   const fuelPerKm = calcFuelCostPerKm(settings);
   const maintPerKm = calcMaintenanceCostPerKm(maintenanceItems);
@@ -129,7 +166,7 @@ export function calculateDayMetrics(
 
   const unexpectedCost = unexpectedExpenses
     .filter((e) => e.expense_date === log.log_date)
-    .reduce((sum, e) => sum + (e.amount || 0), 0);
+    .reduce((sum, e) => sum + (Number.isFinite(e.amount) && e.amount > 0 ? e.amount : 0), 0);
 
   const totalCost = fuelCost + maintenanceCost + unexpectedCost;
   const netProfit = grossEarnings - totalCost;
@@ -186,7 +223,7 @@ export function calculatePeriodSummary(
 
   const totalUnexpected = unexpectedExpenses
     .filter((u) => selectedMonth === 'all' || u.expense_date.startsWith(selectedMonth))
-    .reduce((acc, cur) => acc + cur.amount, 0);
+    .reduce((acc, cur) => acc + (Number.isFinite(cur.amount) && cur.amount > 0 ? cur.amount : 0), 0);
 
   const totalCost = totalFuel + totalMaint + totalUnexpected;
   const netProfit = totalGross - totalCost;
@@ -211,7 +248,8 @@ export function calculatePeriodSummary(
 }
 
 export function formatBRL(value: number): string {
-  return value.toLocaleString('pt-BR', {
+  const safeValue = Number.isFinite(value) ? value : 0;
+  return safeValue.toLocaleString('pt-BR', {
     style: 'currency',
     currency: 'BRL',
     minimumFractionDigits: 2,
@@ -220,7 +258,8 @@ export function formatBRL(value: number): string {
 }
 
 export function formatPerKm(value: number): string {
-  return value.toLocaleString('pt-BR', {
+  const safeValue = Number.isFinite(value) ? value : 0;
+  return safeValue.toLocaleString('pt-BR', {
     style: 'currency',
     currency: 'BRL',
     minimumFractionDigits: 2,

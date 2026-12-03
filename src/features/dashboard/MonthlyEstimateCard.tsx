@@ -41,11 +41,12 @@ export function MonthlyEstimateCard({
   function handleSaveTarget(e: React.FormEvent) {
     e.preventDefault();
     const parsed = parseFloat(targetDraft.trim().replace(',', '.'));
-    if (Number.isNaN(parsed) || parsed <= 0 || parsed > 100000) {
-      setTargetError('Informe um valor maior que zero.');
+    const rounded = Number.isFinite(parsed) ? Math.round(parsed * 100) / 100 : NaN;
+    if (!Number.isFinite(rounded) || rounded <= 0 || rounded > 100000) {
+      setTargetError('Informe um valor válido maior que zero (até R$ 100.000).');
       return;
     }
-    onUpdateDailyTarget(parsed);
+    onUpdateDailyTarget(rounded);
     setEditingTarget(false);
     setTargetError('');
   }
@@ -112,6 +113,7 @@ export function MonthlyEstimateCard({
               type="text"
               inputMode="decimal"
               autoComplete="off"
+              maxLength={15}
               autoFocus
               value={targetDraft}
               onChange={(e) => {

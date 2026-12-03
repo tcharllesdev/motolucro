@@ -145,6 +145,7 @@ export function BikeMaintenancePanel({
               name="bike-name"
               type="text"
               autoComplete="off"
+              maxLength={100}
               value={settings.bike_name}
               onChange={(e) => onBikeNameChange(e.target.value)}
               onBlur={onBikeNameBlur}
@@ -167,6 +168,7 @@ export function BikeMaintenancePanel({
                 type="text"
                 inputMode="decimal"
                 autoComplete="off"
+                maxLength={12}
                 placeholder="Ex.: 35"
                 value={fuelConsumptionInput}
                 onChange={(e) => onFuelConsumptionChange(e.target.value)}
@@ -188,6 +190,7 @@ export function BikeMaintenancePanel({
                 type="text"
                 inputMode="decimal"
                 autoComplete="off"
+                maxLength={12}
                 placeholder="Ex.: 6,00"
                 value={fuelPriceInput}
                 onChange={(e) => onFuelPriceChange(e.target.value)}
@@ -254,6 +257,7 @@ export function BikeMaintenancePanel({
                         name="maint-edit-name"
                         type="text"
                         autoComplete="off"
+                        maxLength={120}
                         required
                         value={maintEditName}
                         onChange={(e) => onMaintEditNameChange(e.target.value)}
@@ -275,6 +279,7 @@ export function BikeMaintenancePanel({
                           type="text"
                           inputMode="decimal"
                           autoComplete="off"
+                          maxLength={15}
                           required
                           value={maintEditCost}
                           onChange={(e) => onMaintEditCostChange(e.target.value)}
@@ -295,6 +300,7 @@ export function BikeMaintenancePanel({
                           type="text"
                           inputMode="decimal"
                           autoComplete="off"
+                          maxLength={15}
                           required
                           value={maintEditDuration}
                           onChange={(e) => onMaintEditDurationChange(e.target.value)}
@@ -398,6 +404,7 @@ export function BikeMaintenancePanel({
               name="new-maint-name"
               type="text"
               autoComplete="off"
+              maxLength={120}
               required
               placeholder="Ex.: Óleo do motor, pneu traseiro…"
               value={newMaintName}
@@ -417,6 +424,7 @@ export function BikeMaintenancePanel({
                 type="text"
                 inputMode="decimal"
                 autoComplete="off"
+                maxLength={15}
                 required
                 placeholder="Ex.: 120,00"
                 value={newMaintCost}
@@ -438,6 +446,7 @@ export function BikeMaintenancePanel({
                 type="text"
                 inputMode="decimal"
                 autoComplete="off"
+                maxLength={15}
                 required
                 placeholder="Ex.: 3000"
                 value={newMaintDuration}
