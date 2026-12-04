@@ -154,7 +154,7 @@ export function BikeMaintenancePanel({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div data-onboarding-target="bike-fuel" className="grid grid-cols-2 gap-3">
             <div>
               <label
                 htmlFor="bike-fuel-consumption"
@@ -204,7 +204,10 @@ export function BikeMaintenancePanel({
 
       {/* Bloco: Peças de desgaste */}
       <Card padding="none" className="overflow-hidden">
-        <div className="px-4 py-3.5 border-b border-border flex items-center justify-between gap-2">
+        <div
+          data-onboarding-target="bike-parts"
+          className="px-4 py-3.5 border-b border-border flex items-center justify-between gap-2"
+        >
           <div>
             <h2 className="text-base font-bold text-primary">Peças de desgaste</h2>
             <p className="text-xs text-secondary">

@@ -19,6 +19,7 @@ import {
   calculateDayMetrics,
   calculatePeriodSummary,
   ensureValidUuid,
+  formatBRL,
   generateUuid,
   getLocalTodayStr,
   sortDailyLogsDesc,
@@ -48,6 +49,11 @@ import {
 } from './syncState';
 import { useTheme } from './hooks/useTheme';
 import { useDashboardGoals } from './hooks/useDashboardGoals';
+import { useOnboarding } from './hooks/useOnboarding';
+import {
+  OnboardingStepConfig,
+  OnboardingTour,
+} from './components/onboarding/OnboardingTour';
 import {
   calculateMonthlyForecast,
   calculateWeeklyChart,
@@ -187,6 +193,7 @@ function areOnlyDemoRecords(logs: DailyLog[], unexpected: UnexpectedExpense[]): 
 
 export default function App() {
   const { theme, resolvedTheme, setTheme, toggleTheme } = useTheme();
+  const onboarding = useOnboarding();
   const {
     goals: dashboardGoals,
     setDailyTarget: setDashboardDailyTarget,
@@ -2154,6 +2161,100 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
   }
 
+  // Sincroniza a aba/sub-aba correta durante o tour guiado de Onboarding
+  useEffect(() => {
+    if (onboarding.phase !== 'tour') return;
+    setConfirmDeleteId(null);
+    if (onboarding.stepIndex === 0 || onboarding.stepIndex === 1) {
+      setCostsSubTab('moto');
+      setLastMainTab('custos');
+      setActiveView('custos');
+    } else if (onboarding.stepIndex === 2 || onboarding.stepIndex === 3 || onboarding.stepIndex === 4) {
+      setLastMainTab('lancar');
+      setActiveView('lancar');
+    }
+  }, [onboarding.phase, onboarding.stepIndex]);
+
+  const onboardingSteps = useMemo<OnboardingStepConfig[]>(() => {
+    return [
+      {
+        id: 'bike-fuel',
+        target: 'bike-fuel',
+        title: '1. Quanto sua moto gasta?',
+        description:
+          'Informe o consumo (km/L) e o preço da gasolina. O app calcula na hora o custo de combustível por km.',
+        simulateLabel: 'Simular 35 km/L • R$ 6,19',
+        onSimulate: () => {
+          setFuelConsumptionInput('35');
+          setFuelPriceInput('6,19');
+          setSettings((prev) => ({
+            ...prev,
+            fuel_consumption_km_l: 35,
+            fuel_price_per_liter: 6.19,
+          }));
+          setHasUnsavedBikeDraft(false);
+        },
+        liveHint: `Custo atual da moto: ${formatBRL(totalFixedCostPerKm)}/km`,
+      },
+      {
+        id: 'bike-parts',
+        target: 'bike-parts',
+        title: '2. Desgaste das peças no custo/km',
+        description:
+          'Óleo, pneu e relação entram diluídos por km rodado. Já deixamos uma base pronta para você ajustar quando quiser.',
+        liveHint: `Peças hoje: ${formatBRL(maintCostPerKm)}/km • Total: ${formatBRL(totalFixedCostPerKm)}/km`,
+      },
+      {
+        id: 'daily-earnings',
+        target: 'daily-earnings',
+        title: '3. Lance quanto ganhou (some apps!)',
+        description:
+          'Roda em mais de um app? Digite direto aqui ou toque no + (ex.: 120+90) que o app soma na hora.',
+        simulateLabel: 'Simular soma 120+90',
+        onSimulate: () => {
+          setEarnings('120+90');
+          setFormError('');
+        },
+      },
+      {
+        id: 'daily-km',
+        target: 'daily-km',
+        title: '4. Digite o KM final e veja o lucro',
+        description:
+          'O KM inicial já vem puxado do último dia. Informe o KM final para ver seu lucro real — depois é só tocar em Salvar fechamento.',
+        simulateLabel: 'Simular +115 km rodados',
+        onSimulate: () => {
+          const baseKm =
+            parsePositiveDecimal(kmStart, MAX_KM_ODOMETER) ??
+            (latestKmEnd > 0 ? latestKmEnd : 10000);
+          const nextEnd = Math.min(MAX_KM_ODOMETER, Math.round((baseKm + 115) * 10) / 10);
+          setKmStart(String(baseKm));
+          setKmEnd(String(nextEnd));
+          setFormError('');
+        },
+        liveHint:
+          liveMetrics.kmRodado > 0 || liveMetrics.grossEarnings > 0
+            ? `Lucro líquido ao vivo: ${formatBRL(liveMetrics.netProfit)} (${liveMetrics.kmRodado.toFixed(0)} km)`
+            : undefined,
+      },
+      {
+        id: 'nav-painel',
+        target: 'nav-painel',
+        title: '5. Acompanhe seu mês no Painel',
+        description:
+          'Aqui você vê sua estimativa de fechamento do mês e o gráfico da semana. Tudo fica salvo neste aparelho — criar conta é opcional.',
+      },
+    ];
+  }, [
+    totalFixedCostPerKm,
+    maintCostPerKm,
+    kmStart,
+    latestKmEnd,
+    liveMetrics.kmRodado,
+    liveMetrics.grossEarnings,
+    liveMetrics.netProfit,
+  ]);
+
   return (
     <div className="min-h-screen bg-canvas text-primary pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-12">
       <a
@@ -2428,6 +2529,7 @@ export default function App() {
         {activeView === 'conta' && (
           <AccountView
             onBack={() => setActiveView(lastMainTab)}
+            onReplayOnboarding={onboarding.restartTour}
             cloudProps={{
               isCloudConfigured: isSbConfigured,
               userEmail,
@@ -2504,10 +2606,22 @@ export default function App() {
         <SaveToast message={saveToast} onDismiss={() => setSaveToast('')} />
       )}
 
-      {/* Navegação Inferior Fixa (3 abas amplas + safe-area) */}
+      {/* Navegação Inferior Fixa (mobile < lg + safe-area) */}
       <BottomNav
         activeTab={activeView === 'conta' ? null : activeView}
         onSelectTab={handleSelectBottomTab}
+      />
+
+      {/* Onboarding Interativo com Spotlight (sem obrigar criação de conta) */}
+      <OnboardingTour
+        phase={onboarding.phase}
+        stepIndex={onboarding.stepIndex}
+        steps={onboardingSteps}
+        onStartTour={onboarding.startTour}
+        onNextStep={onboarding.nextStep}
+        onPrevStep={onboarding.prevStep}
+        onSkip={onboarding.skipTour}
+        onComplete={onboarding.completeTour}
       />
     </div>
   );

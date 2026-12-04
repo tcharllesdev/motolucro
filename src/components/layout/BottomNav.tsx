@@ -31,6 +31,7 @@ export function BottomNav({ activeTab, onSelectTab }: BottomNavProps) {
             <button
               key={id}
               type="button"
+              data-onboarding-target={id === 'painel' ? 'nav-painel' : undefined}
               aria-current={isActive ? 'page' : undefined}
               onClick={() => onSelectTab(id)}
               className={[

@@ -112,7 +112,7 @@ export function DailyEntryCard({
 
       <form onSubmit={onSubmit} className="space-y-3.5" noValidate>
         {/* Campo #1: Ganhos (protagonista) */}
-        <div>
+        <div data-onboarding-target="daily-earnings">
           <label
             htmlFor="log-earnings"
             className="block text-sm font-semibold text-primary mb-1.5"
@@ -132,7 +132,7 @@ export function DailyEntryCard({
         </div>
 
         {/* Campo #2: KM inicial e KM final lado a lado */}
-        <div className="grid grid-cols-2 gap-3">
+        <div data-onboarding-target="daily-km" className="grid grid-cols-2 gap-3">
           <div>
             <label
               htmlFor="log-km-start"
