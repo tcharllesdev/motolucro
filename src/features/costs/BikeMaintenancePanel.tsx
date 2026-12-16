@@ -154,8 +154,8 @@ export function BikeMaintenancePanel({
             />
           </div>
 
-          <div data-onboarding-target="bike-fuel" className="grid grid-cols-2 gap-3">
-            <div>
+          <div className="grid grid-cols-2 gap-3">
+            <div data-onboarding-target="bike-fuel-consumption">
               <label
                 htmlFor="bike-fuel-consumption"
                 className="block text-xs font-semibold text-secondary mb-1.5"
@@ -177,7 +177,7 @@ export function BikeMaintenancePanel({
               />
             </div>
 
-            <div>
+            <div data-onboarding-target="bike-fuel-price">
               <label
                 htmlFor="bike-fuel-price"
                 className="block text-xs font-semibold text-secondary mb-1.5"

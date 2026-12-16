@@ -2177,20 +2177,21 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
   }
 
-  // Estado auxiliar visual do passo 2 do Onboarding (perfil de peças)
+  // Estado auxiliar visual do passo de peças do Onboarding
   const [onboardingPartsPreset, setOnboardingPartsPreset] = useState<
-    '160cc' | '250cc' | 'alugada' | null
+    '160cc' | '250cc' | 'alugada' | 'custom' | null
   >(null);
+  const onboardingCustomMaintIdRef = useRef<string | null>(null);
 
-  // Sincroniza a aba/sub-aba correta durante o tour guiado de Onboarding
+  // Sincroniza a aba/sub-aba correta durante o tour guiado de Onboarding (6 passos rápidos)
   useEffect(() => {
     if (onboarding.phase !== 'tour') return;
     setConfirmDeleteId(null);
-    if (onboarding.stepIndex === 0 || onboarding.stepIndex === 1) {
+    if (onboarding.stepIndex <= 2) {
       setCostsSubTab('moto');
       setLastMainTab('custos');
       setActiveView('custos');
-    } else if (onboarding.stepIndex === 2 || onboarding.stepIndex === 3 || onboarding.stepIndex === 4) {
+    } else {
       setLastMainTab('lancar');
       setActiveView('lancar');
     }
@@ -2224,6 +2225,7 @@ export default function App() {
     };
 
     const applyPartsPreset = (preset: '160cc' | '250cc' | 'alugada') => {
+      onboardingCustomMaintIdRef.current = null;
       setOnboardingPartsPreset(preset);
       if (preset === '160cc' && areOnlyDemoMaintenance(maintenanceItems)) {
         return;
@@ -2262,32 +2264,101 @@ export default function App() {
       });
     };
 
+    const applyCustomPartsCost = (costPer1000Km: number) => {
+      setOnboardingPartsPreset('custom');
+      const customId = onboardingCustomMaintIdRef.current ?? generateUuid();
+      onboardingCustomMaintIdRef.current = customId;
+
+      const customItem: MaintenanceItem = {
+        id: customId,
+        name: 'Manutenção geral',
+        cost: roundTo2(costPer1000Km),
+        duration_km: 1000,
+      };
+
+      const isUpdatingInPlace =
+        maintenanceItems.length === 1 && maintenanceItems[0].id === customId;
+
+      if (isUpdatingInPlace) {
+        setMaintenanceItems([customItem]);
+        applyPendingSyncUpdate((prev) => markItemUpsert(prev, 'maint', customId, userId));
+        return;
+      }
+
+      const previousIds = maintenanceItems.map((item) => item.id);
+      const replacingUntouchedDemo =
+        !userId &&
+        pendingSyncRef.current.pendingUserId === null &&
+        areOnlyDemoMaintenance(maintenanceItems);
+
+      setMaintenanceItems([customItem]);
+      applyPendingSyncUpdate((prev) => {
+        let next = prev;
+        if (!replacingUntouchedDemo) {
+          for (const id of previousIds) {
+            next = markItemDelete(next, 'maint', id, userId);
+          }
+        }
+        next = markItemUpsert(next, 'maint', customId, userId);
+        return next;
+      });
+    };
+
+    const fuelConsumptionPresets = [25, 30, 35, 40];
+    const isFuelConsumptionPreset = fuelConsumptionPresets.some(
+      (kmL) => Math.abs(settings.fuel_consumption_km_l - kmL) < 0.01
+    );
+
+    const fuelPricePresets = [5.8, 6.0, 6.3];
+    const isFuelPricePreset = fuelPricePresets.some(
+      (price) => Math.abs(settings.fuel_price_per_liter - price) < 0.01
+    );
+
+    const earningsPresets = ['150', '200', '120+90', '300'];
+    const trimmedEarnings = earnings.trim();
+    const isEarningsPreset = earningsPresets.includes(trimmedEarnings);
+
+    const kmPresets = [80, 100, 120, 150];
     const currentDeltaKm =
       liveMetrics.kmRodado > 0 ? Math.round(liveMetrics.kmRodado * 10) / 10 : null;
+    const isKmPreset =
+      currentDeltaKm !== null && kmPresets.some((delta) => Math.abs(currentDeltaKm - delta) < 0.2);
+
+    const targetPresets = [150, 200, 250, 300];
+    const isTargetPreset = targetPresets.some(
+      (target) => Math.abs(dashboardGoals.dailyTarget - target) < 0.01
+    );
+
+    const is160Selected =
+      onboardingPartsPreset === '160cc' ||
+      (onboardingPartsPreset === null && areOnlyDemoMaintenance(maintenanceItems));
+    const is250Selected = onboardingPartsPreset === '250cc';
+    const isAlugadaSelected =
+      onboardingPartsPreset === 'alugada' ||
+      (onboardingPartsPreset === null && maintenanceItems.length === 0);
 
     return [
       {
-        id: 'bike-fuel',
-        target: 'bike-fuel',
-        title: '1. Quanto sua moto gasta?',
-        description:
-          'Toque nas opções abaixo para já configurar seu perfil (ou digite direto nos campos destacados).',
+        id: 'bike-fuel-consumption',
+        target: 'bike-fuel-consumption',
+        title: 'Consumo da moto (km/L)',
+        description: 'Toque na média da sua moto ou digite no campo.',
         choiceGroups: [
           {
             id: 'fuel-consumption',
             label: 'Consumo da moto (km/L)',
-            options: [25, 30, 35, 40].map((kmL) => ({
+            options: fuelConsumptionPresets.map((kmL) => ({
               id: `kml-${kmL}`,
-              label: `${kmL} km/L`,
+              label: `${kmL}`,
               selected: Math.abs(settings.fuel_consumption_km_l - kmL) < 0.01,
               onSelect: () => applyFuelConsumption(kmL),
             })),
             otherInput: {
               ariaLabel: 'Outro consumo da moto em km por litro',
-              placeholder: 'Digite quantos km/L sua moto faz (ex.: 28 ou 42)',
+              placeholder: 'Ex.: 28 ou 42 (km/L)',
               inputMode: 'decimal',
               maxLength: 10,
-              initialValue: fuelConsumptionInput,
+              initialValue: isFuelConsumptionPreset ? undefined : fuelConsumptionInput,
               onApply: (raw) => {
                 setFuelConsumptionInput(raw);
                 const parsed = parsePositiveDecimal(raw, MAX_FUEL_CONSUMPTION);
@@ -2299,10 +2370,19 @@ export default function App() {
               },
             },
           },
+        ],
+        liveHint: `Gasolina: ${formatBRL(fuelCostPerKm)}/km`,
+      },
+      {
+        id: 'bike-fuel-price',
+        target: 'bike-fuel-price',
+        title: 'Preço da gasolina (R$/L)',
+        description: 'Quanto você paga no litro hoje?',
+        choiceGroups: [
           {
             id: 'fuel-price',
             label: 'Preço da gasolina (R$/L)',
-            options: [5.8, 6.0, 6.3].map((price) => ({
+            options: fuelPricePresets.map((price) => ({
               id: `price-${price}`,
               label: formatBRL(price),
               selected: Math.abs(settings.fuel_price_per_liter - price) < 0.01,
@@ -2310,10 +2390,10 @@ export default function App() {
             })),
             otherInput: {
               ariaLabel: 'Outro preço da gasolina por litro',
-              placeholder: 'Digite o preço do litro no seu posto (ex.: 6,19)',
+              placeholder: 'Ex.: 6,19 (preço do litro)',
               inputMode: 'decimal',
               maxLength: 10,
-              initialValue: fuelPriceInput,
+              initialValue: isFuelPricePreset ? undefined : fuelPriceInput,
               onApply: (raw) => {
                 setFuelPriceInput(raw);
                 const parsed = parsePositiveDecimal(raw, MAX_FUEL_PRICE);
@@ -2326,14 +2406,13 @@ export default function App() {
             },
           },
         ],
-        liveHint: `Custo atual da moto: ${formatBRL(totalFixedCostPerKm)}/km`,
+        liveHint: `Moto: ${formatBRL(totalFixedCostPerKm)}/km`,
       },
       {
         id: 'bike-parts',
         target: 'bike-parts',
-        title: '2. Desgaste das peças no custo/km',
-        description:
-          'Escolha o perfil que mais parece com a sua moto — você pode editar qualquer peça depois.',
+        title: 'Desgaste de peças',
+        description: 'Escolha seu perfil — dá para editar peça por peça depois.',
         choiceGroups: [
           {
             id: 'parts-profile',
@@ -2341,35 +2420,48 @@ export default function App() {
             options: [
               {
                 id: 'parts-160',
-                label: '125–160cc (padrão)',
-                selected:
-                  onboardingPartsPreset === '160cc' ||
-                  (onboardingPartsPreset === null && areOnlyDemoMaintenance(maintenanceItems)),
+                label: '160cc',
+                selected: is160Selected,
                 onSelect: () => applyPartsPreset('160cc'),
               },
               {
                 id: 'parts-250',
                 label: '250cc+',
-                selected: onboardingPartsPreset === '250cc',
+                selected: is250Selected,
                 onSelect: () => applyPartsPreset('250cc'),
               },
               {
                 id: 'parts-alugada',
-                label: 'Alugada (só gasolina)',
-                selected: onboardingPartsPreset === 'alugada' || maintenanceItems.length === 0,
+                label: 'Alugada',
+                selected: isAlugadaSelected,
                 onSelect: () => applyPartsPreset('alugada'),
               },
             ],
+            otherInput: {
+              ariaLabel: 'Outro gasto com peças a cada 1.000 km',
+              placeholder: 'Ex.: 120 (gasto em peças a cada 1.000 km)',
+              inputMode: 'decimal',
+              maxLength: 10,
+              initialValue:
+                onboardingPartsPreset === 'custom'
+                  ? formatDecimalForInput(roundTo2(maintCostPerKm * 1000))
+                  : undefined,
+              onApply: (raw) => {
+                const parsed = parsePositiveDecimal(raw, MAX_MAINT_COST);
+                if (parsed !== null) {
+                  applyCustomPartsCost(parsed);
+                }
+              },
+            },
           },
         ],
-        liveHint: `Peças hoje: ${formatBRL(maintCostPerKm)}/km • Total: ${formatBRL(totalFixedCostPerKm)}/km`,
+        liveHint: `Total: ${formatBRL(totalFixedCostPerKm)}/km`,
       },
       {
         id: 'daily-earnings',
         target: 'daily-earnings',
-        title: '3. Lance quanto ganhou (some apps!)',
-        description:
-          'Roda em mais de um app? Teste uma opção abaixo — o + soma os valores na hora.',
+        title: 'Quanto ganhou no dia? (R$)',
+        description: 'Roda em mais de um app? O + soma na hora.',
         choiceGroups: [
           {
             id: 'sample-earnings',
@@ -2377,8 +2469,8 @@ export default function App() {
             options: [
               {
                 id: 'earn-150',
-                label: 'R$ 150',
-                selected: earnings.trim() === '150',
+                label: '150',
+                selected: trimmedEarnings === '150',
                 onSelect: () => {
                   setEarnings('150');
                   setFormError('');
@@ -2386,8 +2478,8 @@ export default function App() {
               },
               {
                 id: 'earn-200',
-                label: 'R$ 200',
-                selected: earnings.trim() === '200',
+                label: '200',
+                selected: trimmedEarnings === '200',
                 onSelect: () => {
                   setEarnings('200');
                   setFormError('');
@@ -2395,8 +2487,8 @@ export default function App() {
               },
               {
                 id: 'earn-sum',
-                label: '120+90 (2 apps)',
-                selected: earnings.trim() === '120+90',
+                label: '120+90',
+                selected: trimmedEarnings === '120+90',
                 onSelect: () => {
                   setEarnings('120+90');
                   setFormError('');
@@ -2404,8 +2496,8 @@ export default function App() {
               },
               {
                 id: 'earn-300',
-                label: 'R$ 300',
-                selected: earnings.trim() === '300',
+                label: '300',
+                selected: trimmedEarnings === '300',
                 onSelect: () => {
                   setEarnings('300');
                   setFormError('');
@@ -2414,10 +2506,10 @@ export default function App() {
             ],
             otherInput: {
               ariaLabel: 'Outro valor de ganho do dia',
-              placeholder: 'Digite um valor ou soma de apps (ex.: 110+85)',
+              placeholder: 'Ex.: 210,50 ou 110+85 (soma apps)',
               inputMode: 'text',
               maxLength: 60,
-              initialValue: earnings,
+              initialValue: !isEarningsPreset && trimmedEarnings ? earnings : undefined,
               onApply: (raw) => {
                 setEarnings(raw);
                 setFormError('');
@@ -2425,28 +2517,35 @@ export default function App() {
             },
           },
         ],
+        liveHint:
+          liveMetrics.grossEarnings > 0
+            ? `Bruto: ${formatBRL(liveMetrics.grossEarnings)}`
+            : undefined,
       },
       {
         id: 'daily-km',
         target: 'daily-km',
-        title: '4. Informe o KM final e veja o lucro',
-        description:
-          'O KM inicial já vem puxado do último dia. Teste uma distância abaixo para ver seu lucro real na hora.',
+        title: 'Quantos km rodou no dia?',
+        description: 'O KM inicial já vem puxado. Escolha a distância:',
         choiceGroups: [
           {
             id: 'sample-km',
             label: 'Distância rodada no dia',
-            options: [80, 100, 120, 150].map((delta) => ({
+            options: kmPresets.map((delta) => ({
               id: `km-${delta}`,
-              label: `${delta} km`,
+              label: `${delta}`,
               selected: currentDeltaKm !== null && Math.abs(currentDeltaKm - delta) < 0.2,
               onSelect: () => applySimulatedKm(delta),
             })),
             otherInput: {
               ariaLabel: 'Outra distância rodada em quilômetros',
-              placeholder: 'Digite quantos km você roda num dia (ex.: 135)',
+              placeholder: 'Ex.: 135 (km rodados no dia)',
               inputMode: 'decimal',
               maxLength: 10,
+              initialValue:
+                !isKmPreset && currentDeltaKm !== null
+                  ? formatDecimalForInput(currentDeltaKm)
+                  : undefined,
               onApply: (raw) => {
                 const parsed = parsePositiveDecimal(raw, MAX_KM_ODOMETER);
                 if (parsed !== null) {
@@ -2458,31 +2557,33 @@ export default function App() {
         ],
         liveHint:
           liveMetrics.kmRodado > 0 || liveMetrics.grossEarnings > 0
-            ? `Lucro líquido ao vivo: ${formatBRL(liveMetrics.netProfit)} (${liveMetrics.kmRodado.toFixed(0)} km)`
+            ? `Lucro: ${formatBRL(liveMetrics.netProfit)}`
             : undefined,
+        liveHintTone: liveMetrics.netProfit < 0 ? 'loss' : 'profit',
       },
       {
         id: 'nav-painel',
         target: 'nav-painel',
-        title: '5. Defina sua meta e acompanhe no Painel',
-        description:
-          'No Painel você vê a projeção do mês e o gráfico semanal. Já escolha sua meta mínima diária (criar conta é opcional):',
+        title: 'Meta mínima por dia (R$)',
+        description: 'Veja sua projeção no Painel. Sem precisar de conta.',
         choiceGroups: [
           {
             id: 'daily-target',
             label: 'Meta mínima por dia',
-            options: [150, 200, 250, 300].map((target) => ({
+            options: targetPresets.map((target) => ({
               id: `target-${target}`,
-              label: `R$ ${target}`,
+              label: `${target}`,
               selected: Math.abs(dashboardGoals.dailyTarget - target) < 0.01,
               onSelect: () => setDashboardDailyTarget(target),
             })),
             otherInput: {
               ariaLabel: 'Outra meta diária em reais',
-              placeholder: 'Digite sua meta diária em reais (ex.: 220)',
+              placeholder: 'Ex.: 220 (sua meta diária em R$)',
               inputMode: 'decimal',
               maxLength: 12,
-              initialValue: String(dashboardGoals.dailyTarget).replace('.', ','),
+              initialValue: isTargetPreset
+                ? undefined
+                : formatDecimalForInput(dashboardGoals.dailyTarget),
               onApply: (raw) => {
                 const parsed = parsePositiveDecimal(raw, MAX_EARNINGS_VALUE);
                 if (parsed !== null) {
@@ -2492,7 +2593,7 @@ export default function App() {
             },
           },
         ],
-        liveHint: `Meta ativa no Painel: ${formatBRL(dashboardGoals.dailyTarget)}/dia útil`,
+        liveHint: `Meta: ${formatBRL(dashboardGoals.dailyTarget)}/dia`,
       },
     ];
   }, [
@@ -2500,6 +2601,7 @@ export default function App() {
     settings.fuel_price_per_liter,
     fuelConsumptionInput,
     fuelPriceInput,
+    fuelCostPerKm,
     totalFixedCostPerKm,
     maintCostPerKm,
     maintenanceItems,

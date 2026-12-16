@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Bike, Check, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Bike, X } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { OnboardingPhase } from '../../hooks/useOnboarding';
 
@@ -22,6 +22,7 @@ export interface OnboardingCustomInput {
 export interface OnboardingChoiceGroup {
   id: string;
   label: string;
+  showLabel?: boolean;
   options: OnboardingChoiceOption[];
   otherInput?: OnboardingCustomInput;
 }
@@ -33,6 +34,7 @@ export interface OnboardingStepConfig {
   description: string;
   choiceGroups?: OnboardingChoiceGroup[];
   liveHint?: string;
+  liveHintTone?: 'profit' | 'loss' | 'neutral';
 }
 
 export interface OnboardingTourProps {
@@ -61,13 +63,13 @@ interface ViewportMetrics {
   offsetLeft: number;
 }
 
-const CUTOUT_PADDING = 10;
+const CUTOUT_PADDING = 8;
 const VIEWPORT_MARGIN = 12;
-const STICKY_HEADER_CLEARANCE = 76;
+const STICKY_HEADER_CLEARANCE = 72;
 
 function readViewportMetrics(): ViewportMetrics {
   if (typeof window === 'undefined') {
-    return { width: 375, height: 740, offsetTop: 0, offsetLeft: 0 };
+    return { width: 375, height: 640, offsetTop: 0, offsetLeft: 0 };
   }
   const vv = window.visualViewport;
   return {
@@ -97,9 +99,24 @@ function resolveCutoutRadius(el: HTMLElement): number {
   const computed = window.getComputedStyle(el);
   const parsed = parseFloat(computed.borderTopLeftRadius || '0');
   if (Number.isFinite(parsed) && parsed > 0) {
-    return Math.min(24, Math.max(14, Math.round(parsed + 4)));
+    return Math.min(22, Math.max(14, Math.round(parsed + 4)));
   }
   return 16;
+}
+
+function resolveChoiceGridClass(totalItems: number): string {
+  switch (totalItems) {
+    case 2:
+      return 'grid grid-cols-2 gap-1.5';
+    case 3:
+      return 'grid grid-cols-3 gap-1.5';
+    case 4:
+      return 'grid grid-cols-4 gap-1.5';
+    case 5:
+      return 'grid grid-cols-5 gap-1.5';
+    default:
+      return 'flex flex-wrap gap-1.5';
+  }
 }
 
 export function OnboardingTour({
@@ -113,7 +130,7 @@ export function OnboardingTour({
   onComplete,
 }: OnboardingTourProps) {
   const [targetRect, setTargetRect] = useState<TargetRect | null>(null);
-  const [cardHeight, setCardHeight] = useState<number>(280);
+  const [cardHeight, setCardHeight] = useState<number>(216);
   const [openOtherGroups, setOpenOtherGroups] = useState<Record<string, boolean>>({});
   const [otherDrafts, setOtherDrafts] = useState<Record<string, string>>({});
   const cardRef = useRef<HTMLDivElement | null>(null);
@@ -123,6 +140,7 @@ export function OnboardingTour({
 
   const currentStep = steps[stepIndex] ?? null;
   const isLastStep = stepIndex >= steps.length - 1;
+  const progressPct = steps.length > 0 ? Math.round(((stepIndex + 1) / steps.length) * 100) : 0;
 
   // Limpa inputs "Outro" abertos ao mudar de passo
   useEffect(() => {
@@ -190,6 +208,7 @@ export function OnboardingTour({
 
     let rafId = 0;
     let settleTimer = 0;
+    let lateSettleTimer = 0;
 
     const scrollAndMeasure = () => {
       const el = findVisibleTarget(currentStep.target);
@@ -210,20 +229,22 @@ export function OnboardingTour({
           if (
             rect.top < STICKY_HEADER_CLEARANCE ||
             rect.bottom > vp.height - 92 ||
-            bestAvailable < 360
+            bestAvailable < 300
           ) {
             const deltaY = rect.top - desiredTop;
             if (Math.abs(deltaY) > 12) {
+              const isFarOffscreen = rect.bottom < 0 || rect.top > vp.height;
               window.scrollBy({
                 top: deltaY,
-                behavior: prefersReducedMotion ? 'auto' : 'smooth',
+                behavior: prefersReducedMotion || isFarOffscreen ? 'auto' : 'smooth',
               });
             }
           }
         }
       }
       measureTarget();
-      settleTimer = window.setTimeout(measureTarget, 280);
+      settleTimer = window.setTimeout(measureTarget, 260);
+      lateSettleTimer = window.setTimeout(measureTarget, 520);
     };
 
     rafId = window.requestAnimationFrame(scrollAndMeasure);
@@ -231,6 +252,7 @@ export function OnboardingTour({
     const handleReposition = () => measureTarget();
     window.addEventListener('resize', handleReposition);
     window.addEventListener('scroll', handleReposition, true);
+    window.addEventListener('scrollend', handleReposition, true);
     const vv = window.visualViewport;
     vv?.addEventListener('resize', handleReposition);
     vv?.addEventListener('scroll', handleReposition);
@@ -245,8 +267,10 @@ export function OnboardingTour({
     return () => {
       window.cancelAnimationFrame(rafId);
       window.clearTimeout(settleTimer);
+      window.clearTimeout(lateSettleTimer);
       window.removeEventListener('resize', handleReposition);
       window.removeEventListener('scroll', handleReposition, true);
+      window.removeEventListener('scrollend', handleReposition, true);
       vv?.removeEventListener('resize', handleReposition);
       vv?.removeEventListener('scroll', handleReposition);
       resizeObserver?.disconnect();
@@ -278,7 +302,7 @@ export function OnboardingTour({
         aria-labelledby="onboarding-welcome-title"
         className="fixed inset-0 z-50 bg-black/75 backdrop-blur-[2px] flex items-center justify-center p-4 animate-fade-soft focus:outline-none"
       >
-        <div className="w-full max-w-md bg-surface border border-border-strong rounded-2xl p-5 sm:p-6 shadow-2xl space-y-4">
+        <div className="w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto bg-surface border border-border-strong rounded-2xl p-5 shadow-2xl space-y-4">
           <div className="flex items-start justify-between gap-3">
             <div className="w-11 h-11 rounded-xl bg-profit/15 border border-profit/30 flex items-center justify-center text-profit shrink-0">
               <Bike className="w-6 h-6" aria-hidden="true" />
@@ -302,18 +326,18 @@ export function OnboardingTour({
             </h2>
             <p className="text-sm text-secondary leading-relaxed">
               O importante é saber seus custos e seus ganhos. Em{' '}
-              <strong className="text-primary">30 segundos</strong> você já configura sua moto e testa seu primeiro fechamento com 1 toque —{' '}
+              <strong className="text-primary">20 segundos</strong> você ajusta sua moto com 1 toque —{' '}
               <strong className="text-primary">sem precisar criar conta</strong>.
             </p>
           </div>
 
           <div className="bg-subtle border border-border rounded-xl px-3.5 py-2.5 text-xs text-secondary leading-relaxed">
-            Tudo fica salvo neste aparelho e você pode pular o guia quando quiser.
+            Tudo fica salvo neste aparelho e você pode pular quando quiser.
           </div>
 
-          <div className="flex flex-col gap-2 pt-1">
+          <div className="flex flex-col gap-2 pt-0.5">
             <Button type="button" variant="primary" size="lg" fullWidth onClick={onStartTour}>
-              <span>Começar guia rápido ({steps.length} passos)</span>
+              <span>Começar guia ({steps.length} passos)</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </Button>
             <Button type="button" variant="ghost" size="md" fullWidth onClick={onSkip}>
@@ -327,33 +351,42 @@ export function OnboardingTour({
 
   if (!currentStep) return null;
 
-  // Calcula posição inteligente do card de explicação usando a altura real medida e visualViewport
+  // Calcula posição inteligente do card usando altura real e visualViewport (teclado virtual)
   const visibleTop = viewport.offsetTop;
   const visibleBottom = viewport.offsetTop + viewport.height;
   const visibleLeft = viewport.offsetLeft;
   const visibleRight = viewport.offsetLeft + viewport.width;
 
-  const cardWidth = Math.min(400, viewport.width - VIEWPORT_MARGIN * 2);
-  let maxCardHeight = Math.max(150, viewport.height - VIEWPORT_MARGIN * 2);
+  const cardWidth = Math.min(392, viewport.width - VIEWPORT_MARGIN * 2);
+  let maxCardHeight = Math.max(150, Math.floor(viewport.height - VIEWPORT_MARGIN * 2));
   const effectiveCardHeight = Math.min(cardHeight, maxCardHeight);
 
-  let cardTop = Math.max(visibleTop + VIEWPORT_MARGIN, visibleTop + (viewport.height - effectiveCardHeight) / 2);
-  let cardLeft = Math.max(visibleLeft + VIEWPORT_MARGIN, visibleLeft + (viewport.width - cardWidth) / 2);
+  let cardTop = Math.max(
+    visibleTop + VIEWPORT_MARGIN,
+    visibleTop + (viewport.height - effectiveCardHeight) / 2
+  );
+  let cardLeft = Math.max(
+    visibleLeft + VIEWPORT_MARGIN,
+    visibleLeft + (viewport.width - cardWidth) / 2
+  );
 
   if (targetRect) {
     const aboveBottomLimit = Math.min(targetRect.top - 12, visibleBottom - VIEWPORT_MARGIN);
     const usableAbove = aboveBottomLimit - (visibleTop + VIEWPORT_MARGIN);
-    const belowTopLimit = Math.max(targetRect.top + targetRect.height + 12, visibleTop + VIEWPORT_MARGIN);
-    const usableBelow = (visibleBottom - VIEWPORT_MARGIN) - belowTopLimit;
+    const belowTopLimit = Math.max(
+      targetRect.top + targetRect.height + 12,
+      visibleTop + VIEWPORT_MARGIN
+    );
+    const usableBelow = visibleBottom - VIEWPORT_MARGIN - belowTopLimit;
 
     const placeBelow =
       usableBelow >= cardHeight || (usableAbove < cardHeight && usableBelow >= usableAbove);
 
     if (placeBelow) {
-      maxCardHeight = Math.max(140, Math.floor(usableBelow));
+      maxCardHeight = Math.max(150, Math.floor(usableBelow));
       cardTop = belowTopLimit;
     } else {
-      maxCardHeight = Math.max(140, Math.floor(usableAbove));
+      maxCardHeight = Math.max(150, Math.floor(usableAbove));
       const renderedHeight = Math.min(cardHeight, maxCardHeight);
       cardTop = Math.max(visibleTop + VIEWPORT_MARGIN, aboveBottomLimit - renderedHeight);
     }
@@ -367,6 +400,21 @@ export function OnboardingTour({
 
   const bottomEdge = targetRect ? targetRect.top + targetRect.height : 0;
   const rightEdge = targetRect ? targetRect.left + targetRect.width : 0;
+  const liveHintTone = currentStep.liveHintTone ?? 'profit';
+  const liveHintClass =
+    liveHintTone === 'loss'
+      ? 'bg-loss/10 border-loss/35 text-loss'
+      : liveHintTone === 'neutral'
+        ? 'bg-subtle border-border text-secondary'
+        : 'bg-profit/10 border-profit/30 text-profit';
+
+  const handleAdvance = () => {
+    if (isLastStep) {
+      onComplete();
+    } else {
+      onNextStep();
+    }
+  };
 
   return (
     <div
@@ -407,7 +455,7 @@ export function OnboardingTour({
             }}
           />
 
-          {/* Recorte visual único: overlay escuro acompanha exatamente o border-radius sem cantos retos vazando */}
+          {/* Recorte visual único: overlay escuro acompanha exatamente o border-radius sem cantos retos */}
           <div
             aria-hidden="true"
             className="fixed pointer-events-none border-2 border-profit transition-[top,left,width,height,border-radius] duration-200"
@@ -418,7 +466,7 @@ export function OnboardingTour({
               height: `${targetRect.height}px`,
               borderRadius: `${targetRect.radius}px`,
               boxShadow:
-                '0 0 0 4px rgba(34, 197, 94, 0.25), 0 0 0 9999px rgba(0, 0, 0, 0.72)',
+                '0 0 0 4px rgb(var(--profit) / 0.25), 0 0 0 9999px rgba(0, 0, 0, 0.72)',
             }}
           />
         </>
@@ -429,10 +477,11 @@ export function OnboardingTour({
         />
       )}
 
-      {/* Card flutuante de instrução + escolhas rápidas em 1 toque */}
+      {/* Card compacto flex-col: cabeçalho + rodapé sempre ancorados, zero scroll em telas padrão */}
       <div
         ref={cardRef}
-        className="fixed pointer-events-auto bg-surface border border-border-strong rounded-2xl p-4 shadow-2xl space-y-3 overflow-y-auto overscroll-contain animate-fade-soft"
+        data-onboarding-card="true"
+        className="fixed pointer-events-auto bg-surface border border-border-strong rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-fade-soft"
         style={{
           top: `${Math.max(visibleTop + VIEWPORT_MARGIN, cardTop)}px`,
           left: `${cardLeft}px`,
@@ -440,146 +489,183 @@ export function OnboardingTour({
           maxHeight: `${maxCardHeight}px`,
         }}
       >
-        {/* Progresso + Pular (sempre acessível) */}
-        <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-profit tabular-nums">
-            <span className="w-2 h-2 rounded-full bg-profit" aria-hidden="true" />
-            Passo {stepIndex + 1} de {steps.length}
-          </span>
+        {/* Barra de progresso sutil no topo */}
+        <div
+          aria-hidden="true"
+          className="h-1 w-full bg-subtle shrink-0 overflow-hidden"
+        >
+          <div
+            className="h-full bg-profit transition-[width] duration-200"
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
+
+        {/* Cabeçalho compacto fixo: passo + feedback ao vivo + Pular */}
+        <div className="shrink-0 px-3.5 pt-2 pb-1 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-profit tabular-nums shrink-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-profit" aria-hidden="true" />
+              <span className="sr-only">Passo </span>
+              {stepIndex + 1}/{steps.length}
+            </span>
+
+            {currentStep.liveHint && (
+              <span
+                className={[
+                  'inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-bold tabular-nums truncate',
+                  liveHintClass,
+                ].join(' ')}
+              >
+                {currentStep.liveHint}
+              </span>
+            )}
+          </div>
+
           <button
             type="button"
             onClick={onSkip}
-            className="min-h-[44px] px-2.5 -my-1.5 -mr-2 rounded-lg text-xs font-semibold text-secondary hover:text-primary hover:bg-subtle transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
+            className="min-h-[44px] px-2.5 -my-2 -mr-2 rounded-xl text-xs font-semibold text-secondary hover:text-primary hover:bg-subtle transition-colors duration-150 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
           >
-            Pular guia
+            Pular
           </button>
         </div>
 
-        {/* Título + descrição direta */}
-        <div className="space-y-1">
-          <h3 id="onboarding-step-title" className="text-base font-bold text-primary leading-snug">
-            {currentStep.title}
-          </h3>
-          <p className="text-xs sm:text-sm text-secondary leading-relaxed">
-            {currentStep.description}
-          </p>
-        </div>
+        {/* Corpo enxuto (overflow-y-auto apenas como rede de segurança se teclado virtual encolher muito) */}
+        <div
+          data-onboarding-body="true"
+          className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3.5 pt-1 pb-2.5 space-y-2.5"
+        >
+          <div className="space-y-0.5">
+            <h3
+              id="onboarding-step-title"
+              className="text-[15px] font-bold text-primary leading-snug"
+            >
+              {currentStep.title}
+            </h3>
+            <p className="text-xs text-secondary leading-snug">
+              {currentStep.description}
+            </p>
+          </div>
 
-        {/* Grupos de múltipla escolha rápida + opção "Outro" */}
-        {currentStep.choiceGroups && currentStep.choiceGroups.length > 0 && (
-          <div className="space-y-2.5">
-            {currentStep.choiceGroups.map((group) => {
-              const isOtherOpen = Boolean(openOtherGroups[group.id]);
-              const anyPresetSelected = group.options.some((o) => o.selected);
-              const hasCustomValue =
-                Boolean(otherDrafts[group.id]) || Boolean(group.otherInput?.initialValue);
-              const showOtherSelected = isOtherOpen || (!anyPresetSelected && hasCustomValue);
-              const otherPanelId = `onboarding-other-${currentStep.id}-${group.id}`;
+          {currentStep.choiceGroups && currentStep.choiceGroups.length > 0 && (
+            <div className="space-y-2">
+              {currentStep.choiceGroups.map((group) => {
+                const isOtherOpen = Boolean(openOtherGroups[group.id]);
+                const anyPresetSelected = group.options.some((o) => o.selected);
+                const hasCustomValue =
+                  Boolean(otherDrafts[group.id]) || Boolean(group.otherInput?.initialValue);
+                const showOtherSelected = isOtherOpen || (!anyPresetSelected && hasCustomValue);
+                const otherPanelId = `onboarding-other-${currentStep.id}-${group.id}`;
+                const totalButtons = group.options.length + (group.otherInput ? 1 : 0);
+                const gridClass = resolveChoiceGridClass(totalButtons);
+                const shouldShowLabel =
+                  group.showLabel ?? (currentStep.choiceGroups?.length ?? 0) > 1;
 
-              return (
-                <div key={group.id} className="space-y-1.5">
-                  <span className="block text-xs font-semibold text-secondary">
-                    {group.label}
-                  </span>
+                return (
+                  <div key={group.id} className="space-y-1.5">
+                    {shouldShowLabel && (
+                      <span className="block text-xs font-semibold text-secondary">
+                        {group.label}
+                      </span>
+                    )}
 
-                  <div className="flex flex-wrap gap-1.5" role="group" aria-label={group.label}>
-                    {group.options.map((opt) => {
-                      const active = Boolean(opt.selected) && !isOtherOpen;
-                      return (
+                    <div className={gridClass} role="group" aria-label={group.label}>
+                      {group.options.map((opt) => {
+                        const active = Boolean(opt.selected) && !isOtherOpen;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => {
+                              setOpenOtherGroups((prev) => ({ ...prev, [group.id]: false }));
+                              setOtherDrafts((prev) => {
+                                if (!(group.id in prev)) return prev;
+                                const next = { ...prev };
+                                delete next[group.id];
+                                return next;
+                              });
+                              opt.onSelect();
+                            }}
+                            className={[
+                              'min-h-[44px] px-1 rounded-xl text-xs font-bold inline-flex items-center justify-center whitespace-nowrap tabular-nums transition-colors duration-150',
+                              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary',
+                              active
+                                ? 'bg-action-primary text-action-primary-text shadow-sm'
+                                : 'bg-subtle border border-border text-primary hover:border-border-strong',
+                            ].join(' ')}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+
+                      {group.otherInput && (
                         <button
-                          key={opt.id}
                           type="button"
-                          aria-pressed={active}
+                          aria-expanded={isOtherOpen}
+                          aria-controls={otherPanelId}
                           onClick={() => {
-                            setOpenOtherGroups((prev) => ({ ...prev, [group.id]: false }));
-                            setOtherDrafts((prev) => {
-                              if (!(group.id in prev)) return prev;
-                              const next = { ...prev };
-                              delete next[group.id];
-                              return next;
-                            });
-                            opt.onSelect();
+                            const nextOpen = !openOtherGroups[group.id];
+                            setOpenOtherGroups((prev) => ({ ...prev, [group.id]: nextOpen }));
+                            if (
+                              nextOpen &&
+                              otherDrafts[group.id] === undefined &&
+                              group.otherInput?.initialValue
+                            ) {
+                              const initial = group.otherInput.initialValue;
+                              setOtherDrafts((d) => ({ ...d, [group.id]: initial }));
+                            }
                           }}
                           className={[
-                            'min-h-[38px] px-3 rounded-xl text-xs font-bold inline-flex items-center gap-1 tabular-nums transition-colors duration-150',
+                            'min-h-[44px] px-1 rounded-xl text-xs font-bold inline-flex items-center justify-center whitespace-nowrap transition-colors duration-150',
                             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary',
-                            active
-                              ? 'bg-action-primary text-action-primary-text'
-                              : 'bg-subtle border border-border text-primary hover:border-border-strong',
+                            showOtherSelected
+                              ? 'bg-profit/15 border border-profit/50 text-profit'
+                              : 'bg-subtle border border-border text-secondary hover:text-primary hover:border-border-strong',
                           ].join(' ')}
                         >
-                          {active && <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
-                          <span>{opt.label}</span>
+                          Outro
                         </button>
-                      );
-                    })}
+                      )}
+                    </div>
 
-                    {group.otherInput && (
-                      <button
-                        type="button"
-                        aria-expanded={isOtherOpen}
-                        aria-controls={otherPanelId}
-                        onClick={() => {
-                          const nextOpen = !openOtherGroups[group.id];
-                          setOpenOtherGroups((prev) => ({ ...prev, [group.id]: nextOpen }));
-                          if (
-                            nextOpen &&
-                            otherDrafts[group.id] === undefined &&
-                            group.otherInput?.initialValue
-                          ) {
-                            const initial = group.otherInput.initialValue;
-                            setOtherDrafts((d) => ({ ...d, [group.id]: initial }));
-                          }
-                        }}
-                        className={[
-                          'min-h-[38px] px-3 rounded-xl text-xs font-bold inline-flex items-center gap-1 transition-colors duration-150',
-                          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary',
-                          showOtherSelected
-                            ? 'bg-profit/15 border border-profit/45 text-profit'
-                            : 'bg-subtle border border-border text-secondary hover:text-primary hover:border-border-strong',
-                        ].join(' ')}
-                      >
-                        <span>Outro</span>
-                      </button>
+                    {isOtherOpen && group.otherInput && (
+                      <div id={otherPanelId} className="animate-fade-soft">
+                        <input
+                          type="text"
+                          inputMode={group.otherInput.inputMode ?? 'decimal'}
+                          autoComplete="off"
+                          autoFocus
+                          maxLength={group.otherInput.maxLength ?? 24}
+                          aria-label={group.otherInput.ariaLabel}
+                          placeholder={group.otherInput.placeholder}
+                          value={otherDrafts[group.id] ?? ''}
+                          onFocus={(e) => e.currentTarget.scrollIntoView({ block: 'nearest' })}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              handleAdvance();
+                            }
+                          }}
+                          onChange={(e) => {
+                            const raw = e.target.value;
+                            setOtherDrafts((prev) => ({ ...prev, [group.id]: raw }));
+                            group.otherInput?.onApply(raw);
+                          }}
+                          className="w-full h-11 bg-subtle border border-action-primary/70 rounded-xl px-3 text-base font-semibold text-primary placeholder:text-muted placeholder:font-normal placeholder:text-xs tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary/30"
+                        />
+                      </div>
                     )}
                   </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
 
-                  {isOtherOpen && group.otherInput && (
-                    <div id={otherPanelId} className="pt-0.5 animate-fade-soft">
-                      <input
-                        type="text"
-                        inputMode={group.otherInput.inputMode ?? 'decimal'}
-                        autoComplete="off"
-                        autoFocus
-                        maxLength={group.otherInput.maxLength ?? 24}
-                        aria-label={group.otherInput.ariaLabel}
-                        placeholder={group.otherInput.placeholder}
-                        value={otherDrafts[group.id] ?? ''}
-                        onFocus={(e) => e.currentTarget.scrollIntoView({ block: 'nearest' })}
-                        onChange={(e) => {
-                          const raw = e.target.value;
-                          setOtherDrafts((prev) => ({ ...prev, [group.id]: raw }));
-                          group.otherInput?.onApply(raw);
-                        }}
-                        className="w-full h-11 bg-subtle border border-action-primary/70 rounded-xl px-3 text-base font-semibold text-primary placeholder:text-muted placeholder:font-normal placeholder:text-xs tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary/30"
-                      />
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {/* Retorno ao vivo do impacto da escolha */}
-        {currentStep.liveHint && (
-          <div className="bg-profit/10 border border-profit/30 rounded-xl px-3 py-1.5 text-xs font-semibold text-profit tabular-nums">
-            {currentStep.liveHint}
-          </div>
-        )}
-
-        {/* Navegação Voltar / Próximo ou Concluir */}
-        <div className="flex items-center justify-between gap-2 pt-0.5">
+        {/* Rodapé sempre ancorado e visível: Voltar + Próximo / Começar a usar */}
+        <div className="shrink-0 px-3.5 py-2 border-t border-border/60 bg-surface flex items-center justify-between gap-2">
           {stepIndex > 0 ? (
             <button
               type="button"
@@ -595,7 +681,8 @@ export function OnboardingTour({
 
           <button
             type="button"
-            onClick={isLastStep ? onComplete : onNextStep}
+            data-onboarding-next="true"
+            onClick={handleAdvance}
             className="min-h-[44px] px-4 rounded-xl bg-action-primary text-action-primary-text text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 hover:brightness-105 active:scale-[0.98] transition-[transform,filter] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
           >
             <span>{isLastStep ? 'Começar a usar' : 'Próximo'}</span>
