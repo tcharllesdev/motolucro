@@ -142,7 +142,7 @@ export function DailyLogRow({
       </div>
 
       {/* Layout Desktop (lg+): linha tabular alinhada em 5 colunas */}
-      <div className="hidden lg:grid lg:grid-cols-[minmax(130px,1.35fr)_minmax(84px,1fr)_minmax(80px,1fr)_minmax(96px,1fr)_116px] gap-2 xl:gap-3 items-center">
+      <div className="hidden lg:grid lg:grid-cols-[minmax(122px,1.35fr)_minmax(84px,1fr)_minmax(80px,1fr)_minmax(96px,1fr)_128px] gap-2 xl:gap-3 items-center">
         {/* Coluna 1: Data, KM, horário e badges */}
         <div className="min-w-0 space-y-1">
           <div className="flex items-baseline gap-1.5 flex-wrap">

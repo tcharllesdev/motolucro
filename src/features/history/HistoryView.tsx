@@ -106,7 +106,7 @@ export function HistoryView({
               {/* Cabeçalho tabular visível apenas no desktop */}
               <div
                 aria-hidden="true"
-                className="hidden lg:grid lg:grid-cols-[minmax(130px,1.35fr)_minmax(84px,1fr)_minmax(80px,1fr)_minmax(96px,1fr)_116px] gap-2 xl:gap-3 px-4 py-2 bg-subtle/60 border-b border-border text-xs font-semibold text-secondary"
+                className="hidden lg:grid lg:grid-cols-[minmax(122px,1.35fr)_minmax(84px,1fr)_minmax(80px,1fr)_minmax(96px,1fr)_128px] gap-2 xl:gap-3 px-4 py-2 bg-subtle/60 border-b border-border text-xs font-semibold text-secondary"
               >
                 <span>Dia</span>
                 <span className="text-right">Ganhos</span>

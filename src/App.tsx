@@ -178,6 +178,18 @@ function createDemoUnexpectedExpenses(): UnexpectedExpense[] {
   return DEFAULT_UNEXPECTED_EXPENSES.map((u) => ({ ...u, id: ensureValidUuid(u.id) }));
 }
 
+function areOnlyDemoMaintenance(items: MaintenanceItem[]): boolean {
+  if (items.length !== DEFAULT_MAINTENANCE_ITEMS.length) return false;
+  return items.every((item, idx) => {
+    const demo = DEFAULT_MAINTENANCE_ITEMS[idx];
+    return (
+      item.name === demo.name &&
+      Number(item.cost) === Number(demo.cost) &&
+      Number(item.duration_km) === Number(demo.duration_km)
+    );
+  });
+}
+
 function areOnlyDemoRecords(logs: DailyLog[], unexpected: UnexpectedExpense[]): boolean {
   if (unexpected.length > 0 || logs.length !== SEED_DAILY_LOGS.length) {
     return false;
@@ -434,8 +446,8 @@ export default function App() {
 
   // Exibe banner discreto de dados de exemplo somente quando só houver dados demo
   const showDemoBanner = useMemo(
-    () => !userId && !hasPendingLocalChanges && areOnlyDemoRecords(dailyLogs, unexpectedExpenses),
-    [userId, hasPendingLocalChanges, dailyLogs, unexpectedExpenses]
+    () => !userId && areOnlyDemoRecords(dailyLogs, unexpectedExpenses),
+    [userId, dailyLogs, unexpectedExpenses]
   );
 
   // Limpa timers ao desmontar
@@ -2213,6 +2225,10 @@ export default function App() {
 
     const applyPartsPreset = (preset: '160cc' | '250cc' | 'alugada') => {
       setOnboardingPartsPreset(preset);
+      if (preset === '160cc' && areOnlyDemoMaintenance(maintenanceItems)) {
+        return;
+      }
+
       const nextItems: MaintenanceItem[] =
         preset === '160cc'
           ? createDemoMaintenanceItems()
@@ -2226,11 +2242,18 @@ export default function App() {
             : [];
 
       const previousIds = maintenanceItems.map((item) => item.id);
+      const replacingUntouchedDemo =
+        !userId &&
+        pendingSyncRef.current.pendingUserId === null &&
+        areOnlyDemoMaintenance(maintenanceItems);
+
       setMaintenanceItems(nextItems);
       applyPendingSyncUpdate((prev) => {
         let next = prev;
-        for (const id of previousIds) {
-          next = markItemDelete(next, 'maint', id, userId);
+        if (!replacingUntouchedDemo) {
+          for (const id of previousIds) {
+            next = markItemDelete(next, 'maint', id, userId);
+          }
         }
         for (const item of nextItems) {
           next = markItemUpsert(next, 'maint', item.id, userId);
@@ -2319,7 +2342,9 @@ export default function App() {
               {
                 id: 'parts-160',
                 label: '125–160cc (padrão)',
-                selected: onboardingPartsPreset === '160cc',
+                selected:
+                  onboardingPartsPreset === '160cc' ||
+                  (onboardingPartsPreset === null && areOnlyDemoMaintenance(maintenanceItems)),
                 onSelect: () => applyPartsPreset('160cc'),
               },
               {

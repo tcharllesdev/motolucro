@@ -397,7 +397,7 @@ export function calculateWeeklyChart(
 
   const maxGross = rawDays.reduce((max, d) => Math.max(max, d.grossEarnings), 0);
   const maxChartValue = Math.max(dailyTarget * 1.25, maxGross * 1.18, 100);
-  const targetLinePercent = Math.min(86, Math.max(8, (dailyTarget / maxChartValue) * 100));
+  const targetLinePercent = Math.min(86, Math.max(6, (dailyTarget / maxChartValue) * 100));
 
   const days: WeeklyBarDay[] = rawDays.map((d) => ({
     ...d,

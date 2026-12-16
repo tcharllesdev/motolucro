@@ -18,6 +18,9 @@ O MotoLucro é um web app mobile-first (`React 18 + Vite + TypeScript + Tailwind
 | **4. Implementação & Componentização** | Design Engineer | `motolucro-essencialismo`, `motolucro-design-system`, `frontend-design` |
 | **5. QA Mobile & Acessibilidade** | Design Engineer / QA | `motolucro-ui-qa`, `web-design-guidelines` |
 
-## Regras de Trabalho
+## Regras de Trabalho & Orquestração (Paseo)
 - Nunca pular o alinhamento com o usuário entre etapas de decisão (Arquitetura de Informação → Direção Visual → Implementação).
-- Toda edição de UI deve terminar com `npm run build` passando sem erros.
+- **Regra de Delegação Obrigatória (via Agentes do Paseo):**
+  - **Ajuste cirúrgico (1–2 arquivos, bug pontual):** o orquestrador pode resolver diretamente, validando build e testes.
+  - **Feature nova, mudança de fluxo/layout ou segurança:** delegar obrigatoriamente para agentes especializados no **Paseo** (`list_profiles` → `create_agent`, preferindo revisão cruzada entre modelos/perfis diferentes) seguindo o ciclo **UX/UI → Implementação → QA Independente** antes de publicar na `beta`.
+- Toda edição de UI deve terminar com `npm run test:security` e `npm run build` passando sem erros.

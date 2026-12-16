@@ -54,8 +54,29 @@ interface TargetRect {
   radius: number;
 }
 
+interface ViewportMetrics {
+  width: number;
+  height: number;
+  offsetTop: number;
+  offsetLeft: number;
+}
+
 const CUTOUT_PADDING = 10;
 const VIEWPORT_MARGIN = 12;
+const STICKY_HEADER_CLEARANCE = 76;
+
+function readViewportMetrics(): ViewportMetrics {
+  if (typeof window === 'undefined') {
+    return { width: 375, height: 740, offsetTop: 0, offsetLeft: 0 };
+  }
+  const vv = window.visualViewport;
+  return {
+    width: vv?.width ?? window.innerWidth,
+    height: vv?.height ?? window.innerHeight,
+    offsetTop: vv?.offsetTop ?? 0,
+    offsetLeft: vv?.offsetLeft ?? 0,
+  };
+}
 
 function findVisibleTarget(targetName: string): HTMLElement | null {
   if (typeof document === 'undefined') return null;
@@ -96,11 +117,9 @@ export function OnboardingTour({
   const [openOtherGroups, setOpenOtherGroups] = useState<Record<string, boolean>>({});
   const [otherDrafts, setOtherDrafts] = useState<Record<string, string>>({});
   const cardRef = useRef<HTMLDivElement | null>(null);
+  const welcomeDialogRef = useRef<HTMLDivElement | null>(null);
 
-  const [viewport, setViewport] = useState(() => ({
-    width: typeof window !== 'undefined' ? window.innerWidth : 375,
-    height: typeof window !== 'undefined' ? window.innerHeight : 740,
-  }));
+  const [viewport, setViewport] = useState<ViewportMetrics>(readViewportMetrics);
 
   const currentStep = steps[stepIndex] ?? null;
   const isLastStep = stepIndex >= steps.length - 1;
@@ -111,15 +130,20 @@ export function OnboardingTour({
     setOtherDrafts({});
   }, [stepIndex, phase]);
 
+  // Move foco para o diálogo de boas-vindas ao abrir
+  useEffect(() => {
+    if (phase === 'welcome') {
+      welcomeDialogRef.current?.focus();
+    }
+  }, [phase]);
+
   const measureTarget = useCallback(() => {
     if (phase !== 'tour' || !currentStep) {
       setTargetRect(null);
       return;
     }
-    setViewport({
-      width: window.innerWidth,
-      height: window.innerHeight,
-    });
+    const vp = readViewportMetrics();
+    setViewport(vp);
 
     const el = findVisibleTarget(currentStep.target);
     if (!el) {
@@ -157,7 +181,7 @@ export function OnboardingTour({
     return () => ro.disconnect();
   }, [phase, stepIndex, openOtherGroups]);
 
-  // Rola suavemente até o alvo quando muda o passo e acompanha layout/scroll/resize
+  // Rola suavemente até o alvo maximizando espaço livre para o card (sem sobreposição)
   useLayoutEffect(() => {
     if (phase !== 'tour' || !currentStep) {
       setTargetRect(null);
@@ -170,17 +194,32 @@ export function OnboardingTour({
     const scrollAndMeasure = () => {
       const el = findVisibleTarget(currentStep.target);
       if (el) {
-        const prefersReducedMotion =
-          typeof window !== 'undefined' &&
-          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const rect = el.getBoundingClientRect();
-        const isOutOfView =
-          rect.top < 72 || rect.bottom > window.innerHeight - 92;
-        if (isOutOfView) {
-          el.scrollIntoView({
-            behavior: prefersReducedMotion ? 'auto' : 'smooth',
-            block: 'center',
-          });
+        const isFixedChrome = Boolean(el.closest('header, nav'));
+        if (!isFixedChrome) {
+          const prefersReducedMotion =
+            typeof window !== 'undefined' &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          const rect = el.getBoundingClientRect();
+          const vp = readViewportMetrics();
+          const desiredTop = STICKY_HEADER_CLEARANCE + CUTOUT_PADDING;
+          const spaceAbove = rect.top - CUTOUT_PADDING - VIEWPORT_MARGIN;
+          const spaceBelow = vp.height - (rect.bottom + CUTOUT_PADDING) - VIEWPORT_MARGIN;
+          const bestAvailable = Math.max(spaceAbove, spaceBelow);
+
+          // Posiciona o alvo logo abaixo do header fixo quando houver pouca folga ou estiver fora da tela
+          if (
+            rect.top < STICKY_HEADER_CLEARANCE ||
+            rect.bottom > vp.height - 92 ||
+            bestAvailable < 360
+          ) {
+            const deltaY = rect.top - desiredTop;
+            if (Math.abs(deltaY) > 12) {
+              window.scrollBy({
+                top: deltaY,
+                behavior: prefersReducedMotion ? 'auto' : 'smooth',
+              });
+            }
+          }
         }
       }
       measureTarget();
@@ -232,10 +271,12 @@ export function OnboardingTour({
   if (phase === 'welcome') {
     return (
       <div
+        ref={welcomeDialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="onboarding-welcome-title"
-        className="fixed inset-0 z-50 bg-black/75 backdrop-blur-[2px] flex items-center justify-center p-4 animate-fade-soft"
+        className="fixed inset-0 z-50 bg-black/75 backdrop-blur-[2px] flex items-center justify-center p-4 animate-fade-soft focus:outline-none"
       >
         <div className="w-full max-w-md bg-surface border border-border-strong rounded-2xl p-5 sm:p-6 shadow-2xl space-y-4">
           <div className="flex items-start justify-between gap-3">
@@ -286,37 +327,41 @@ export function OnboardingTour({
 
   if (!currentStep) return null;
 
-  // Calcula posição inteligente do card de explicação usando a altura real medida
-  const cardWidth = Math.min(400, viewport.width - VIEWPORT_MARGIN * 2);
-  const effectiveCardHeight = Math.min(cardHeight, viewport.height - VIEWPORT_MARGIN * 2);
+  // Calcula posição inteligente do card de explicação usando a altura real medida e visualViewport
+  const visibleTop = viewport.offsetTop;
+  const visibleBottom = viewport.offsetTop + viewport.height;
+  const visibleLeft = viewport.offsetLeft;
+  const visibleRight = viewport.offsetLeft + viewport.width;
 
-  let cardTop = Math.max(VIEWPORT_MARGIN, (viewport.height - effectiveCardHeight) / 2);
-  let cardLeft = Math.max(VIEWPORT_MARGIN, (viewport.width - cardWidth) / 2);
+  const cardWidth = Math.min(400, viewport.width - VIEWPORT_MARGIN * 2);
+  let maxCardHeight = Math.max(150, viewport.height - VIEWPORT_MARGIN * 2);
+  const effectiveCardHeight = Math.min(cardHeight, maxCardHeight);
+
+  let cardTop = Math.max(visibleTop + VIEWPORT_MARGIN, visibleTop + (viewport.height - effectiveCardHeight) / 2);
+  let cardLeft = Math.max(visibleLeft + VIEWPORT_MARGIN, visibleLeft + (viewport.width - cardWidth) / 2);
 
   if (targetRect) {
-    const spaceBelow = viewport.height - (targetRect.top + targetRect.height) - VIEWPORT_MARGIN;
-    const spaceAbove = targetRect.top - VIEWPORT_MARGIN;
+    const aboveBottomLimit = Math.min(targetRect.top - 12, visibleBottom - VIEWPORT_MARGIN);
+    const usableAbove = aboveBottomLimit - (visibleTop + VIEWPORT_MARGIN);
+    const belowTopLimit = Math.max(targetRect.top + targetRect.height + 12, visibleTop + VIEWPORT_MARGIN);
+    const usableBelow = (visibleBottom - VIEWPORT_MARGIN) - belowTopLimit;
 
-    if (spaceBelow >= effectiveCardHeight + 12) {
-      cardTop = targetRect.top + targetRect.height + 12;
-    } else if (spaceAbove >= effectiveCardHeight + 12) {
-      cardTop = targetRect.top - effectiveCardHeight - 12;
-    } else if (spaceBelow >= spaceAbove) {
-      cardTop = Math.max(
-        VIEWPORT_MARGIN,
-        Math.min(
-          viewport.height - effectiveCardHeight - VIEWPORT_MARGIN,
-          targetRect.top + targetRect.height + 10
-        )
-      );
+    const placeBelow =
+      usableBelow >= cardHeight || (usableAbove < cardHeight && usableBelow >= usableAbove);
+
+    if (placeBelow) {
+      maxCardHeight = Math.max(140, Math.floor(usableBelow));
+      cardTop = belowTopLimit;
     } else {
-      cardTop = VIEWPORT_MARGIN;
+      maxCardHeight = Math.max(140, Math.floor(usableAbove));
+      const renderedHeight = Math.min(cardHeight, maxCardHeight);
+      cardTop = Math.max(visibleTop + VIEWPORT_MARGIN, aboveBottomLimit - renderedHeight);
     }
 
     const centeredLeft = targetRect.left + targetRect.width / 2 - cardWidth / 2;
     cardLeft = Math.max(
-      VIEWPORT_MARGIN,
-      Math.min(centeredLeft, viewport.width - cardWidth - VIEWPORT_MARGIN)
+      visibleLeft + VIEWPORT_MARGIN,
+      Math.min(centeredLeft, visibleRight - cardWidth - VIEWPORT_MARGIN)
     );
   }
 
@@ -341,7 +386,7 @@ export function OnboardingTour({
           <div
             aria-hidden="true"
             className="fixed left-0 right-0 bottom-0 pointer-events-auto"
-            style={{ top: `${Math.min(viewport.height, bottomEdge)}px` }}
+            style={{ top: `${Math.min(window.innerHeight, bottomEdge)}px` }}
           />
           <div
             aria-hidden="true"
@@ -358,7 +403,7 @@ export function OnboardingTour({
             style={{
               top: `${targetRect.top}px`,
               height: `${targetRect.height}px`,
-              left: `${Math.min(viewport.width, rightEdge)}px`,
+              left: `${Math.min(window.innerWidth, rightEdge)}px`,
             }}
           />
 
@@ -387,11 +432,12 @@ export function OnboardingTour({
       {/* Card flutuante de instrução + escolhas rápidas em 1 toque */}
       <div
         ref={cardRef}
-        className="fixed pointer-events-auto bg-surface border border-border-strong rounded-2xl p-4 shadow-2xl space-y-3 max-h-[calc(100dvh-24px)] overflow-y-auto animate-fade-soft"
+        className="fixed pointer-events-auto bg-surface border border-border-strong rounded-2xl p-4 shadow-2xl space-y-3 overflow-y-auto overscroll-contain animate-fade-soft"
         style={{
-          top: `${Math.max(VIEWPORT_MARGIN, cardTop)}px`,
+          top: `${Math.max(visibleTop + VIEWPORT_MARGIN, cardTop)}px`,
           left: `${cardLeft}px`,
           width: `${cardWidth}px`,
+          maxHeight: `${maxCardHeight}px`,
         }}
       >
         {/* Progresso + Pular (sempre acessível) */}
@@ -403,7 +449,7 @@ export function OnboardingTour({
           <button
             type="button"
             onClick={onSkip}
-            className="min-h-[36px] px-2 -mr-1.5 rounded-lg text-xs font-semibold text-secondary hover:text-primary hover:bg-subtle transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
+            className="min-h-[44px] px-2.5 -my-1.5 -mr-2 rounded-lg text-xs font-semibold text-secondary hover:text-primary hover:bg-subtle transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
           >
             Pular guia
           </button>
@@ -425,7 +471,10 @@ export function OnboardingTour({
             {currentStep.choiceGroups.map((group) => {
               const isOtherOpen = Boolean(openOtherGroups[group.id]);
               const anyPresetSelected = group.options.some((o) => o.selected);
-              const showOtherSelected = isOtherOpen || (!anyPresetSelected && Boolean(otherDrafts[group.id]));
+              const hasCustomValue =
+                Boolean(otherDrafts[group.id]) || Boolean(group.otherInput?.initialValue);
+              const showOtherSelected = isOtherOpen || (!anyPresetSelected && hasCustomValue);
+              const otherPanelId = `onboarding-other-${currentStep.id}-${group.id}`;
 
               return (
                 <div key={group.id} className="space-y-1.5">
@@ -443,6 +492,12 @@ export function OnboardingTour({
                           aria-pressed={active}
                           onClick={() => {
                             setOpenOtherGroups((prev) => ({ ...prev, [group.id]: false }));
+                            setOtherDrafts((prev) => {
+                              if (!(group.id in prev)) return prev;
+                              const next = { ...prev };
+                              delete next[group.id];
+                              return next;
+                            });
                             opt.onSelect();
                           }}
                           className={[
@@ -463,17 +518,18 @@ export function OnboardingTour({
                       <button
                         type="button"
                         aria-expanded={isOtherOpen}
+                        aria-controls={otherPanelId}
                         onClick={() => {
-                          setOpenOtherGroups((prev) => {
-                            const nextOpen = !prev[group.id];
-                            if (nextOpen && otherDrafts[group.id] === undefined && group.otherInput?.initialValue) {
-                              setOtherDrafts((d) => ({
-                                ...d,
-                                [group.id]: group.otherInput?.initialValue ?? '',
-                              }));
-                            }
-                            return { ...prev, [group.id]: nextOpen };
-                          });
+                          const nextOpen = !openOtherGroups[group.id];
+                          setOpenOtherGroups((prev) => ({ ...prev, [group.id]: nextOpen }));
+                          if (
+                            nextOpen &&
+                            otherDrafts[group.id] === undefined &&
+                            group.otherInput?.initialValue
+                          ) {
+                            const initial = group.otherInput.initialValue;
+                            setOtherDrafts((d) => ({ ...d, [group.id]: initial }));
+                          }
                         }}
                         className={[
                           'min-h-[38px] px-3 rounded-xl text-xs font-bold inline-flex items-center gap-1 transition-colors duration-150',
@@ -489,7 +545,7 @@ export function OnboardingTour({
                   </div>
 
                   {isOtherOpen && group.otherInput && (
-                    <div className="pt-0.5 animate-fade-soft">
+                    <div id={otherPanelId} className="pt-0.5 animate-fade-soft">
                       <input
                         type="text"
                         inputMode={group.otherInput.inputMode ?? 'decimal'}
@@ -499,6 +555,7 @@ export function OnboardingTour({
                         aria-label={group.otherInput.ariaLabel}
                         placeholder={group.otherInput.placeholder}
                         value={otherDrafts[group.id] ?? ''}
+                        onFocus={(e) => e.currentTarget.scrollIntoView({ block: 'nearest' })}
                         onChange={(e) => {
                           const raw = e.target.value;
                           setOtherDrafts((prev) => ({ ...prev, [group.id]: raw }));

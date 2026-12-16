@@ -252,10 +252,10 @@ export function WeeklyEarningsChart({
                     {formatKmValue(selectedDay.kmRodado)} km
                   </span>
                   <span
-                    className={`font-semibold px-2 py-0.5 rounded-full ${
+                    className={`font-semibold px-2 py-0.5 rounded-full bg-surface border ${
                       selectedDay.hitTarget
-                        ? 'bg-profit/15 text-profit'
-                        : 'bg-cost/15 text-cost'
+                        ? 'border-profit/30 text-profit'
+                        : 'border-cost/35 text-cost'
                     }`}
                   >
                     {selectedDay.hitTarget ? 'Meta batida' : 'Abaixo da meta'}
