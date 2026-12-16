@@ -1,15 +1,37 @@
-import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, Bike, Sparkles, X } from 'lucide-react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, Bike, Check, X } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { OnboardingPhase } from '../../hooks/useOnboarding';
+
+export interface OnboardingChoiceOption {
+  id: string;
+  label: string;
+  selected?: boolean;
+  onSelect: () => void;
+}
+
+export interface OnboardingCustomInput {
+  placeholder: string;
+  ariaLabel: string;
+  inputMode?: 'decimal' | 'text';
+  maxLength?: number;
+  initialValue?: string;
+  onApply: (rawValue: string) => void;
+}
+
+export interface OnboardingChoiceGroup {
+  id: string;
+  label: string;
+  options: OnboardingChoiceOption[];
+  otherInput?: OnboardingCustomInput;
+}
 
 export interface OnboardingStepConfig {
   id: string;
   target: string;
   title: string;
   description: string;
-  simulateLabel?: string;
-  onSimulate?: () => void;
+  choiceGroups?: OnboardingChoiceGroup[];
   liveHint?: string;
 }
 
@@ -29,9 +51,10 @@ interface TargetRect {
   left: number;
   width: number;
   height: number;
+  radius: number;
 }
 
-const CUTOUT_PADDING = 8;
+const CUTOUT_PADDING = 10;
 const VIEWPORT_MARGIN = 12;
 
 function findVisibleTarget(targetName: string): HTMLElement | null {
@@ -48,6 +71,16 @@ function findVisibleTarget(targetName: string): HTMLElement | null {
   return null;
 }
 
+function resolveCutoutRadius(el: HTMLElement): number {
+  if (typeof window === 'undefined') return 16;
+  const computed = window.getComputedStyle(el);
+  const parsed = parseFloat(computed.borderTopLeftRadius || '0');
+  if (Number.isFinite(parsed) && parsed > 0) {
+    return Math.min(24, Math.max(14, Math.round(parsed + 4)));
+  }
+  return 16;
+}
+
 export function OnboardingTour({
   phase,
   stepIndex,
@@ -59,6 +92,11 @@ export function OnboardingTour({
   onComplete,
 }: OnboardingTourProps) {
   const [targetRect, setTargetRect] = useState<TargetRect | null>(null);
+  const [cardHeight, setCardHeight] = useState<number>(280);
+  const [openOtherGroups, setOpenOtherGroups] = useState<Record<string, boolean>>({});
+  const [otherDrafts, setOtherDrafts] = useState<Record<string, string>>({});
+  const cardRef = useRef<HTMLDivElement | null>(null);
+
   const [viewport, setViewport] = useState(() => ({
     width: typeof window !== 'undefined' ? window.innerWidth : 375,
     height: typeof window !== 'undefined' ? window.innerHeight : 740,
@@ -66,6 +104,12 @@ export function OnboardingTour({
 
   const currentStep = steps[stepIndex] ?? null;
   const isLastStep = stepIndex >= steps.length - 1;
+
+  // Limpa inputs "Outro" abertos ao mudar de passo
+  useEffect(() => {
+    setOpenOtherGroups({});
+    setOtherDrafts({});
+  }, [stepIndex, phase]);
 
   const measureTarget = useCallback(() => {
     if (phase !== 'tour' || !currentStep) {
@@ -94,8 +138,24 @@ export function OnboardingTour({
       left: paddedLeft,
       width: Math.min(r.width + CUTOUT_PADDING * 2, Math.max(0, maxW)),
       height: Math.min(r.height + CUTOUT_PADDING * 2, Math.max(0, maxH)),
+      radius: resolveCutoutRadius(el),
     });
   }, [phase, currentStep]);
+
+  // Mede a altura real do card flutuante (inclusive ao abrir "Outro")
+  useLayoutEffect(() => {
+    if (phase !== 'tour' || !cardRef.current) return;
+    const el = cardRef.current;
+    const updateHeight = () => {
+      const h = el.getBoundingClientRect().height;
+      if (h > 0) setCardHeight(h);
+    };
+    updateHeight();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(updateHeight);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [phase, stepIndex, openOtherGroups]);
 
   // Rola suavemente até o alvo quando muda o passo e acompanha layout/scroll/resize
   useLayoutEffect(() => {
@@ -115,7 +175,7 @@ export function OnboardingTour({
           window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const rect = el.getBoundingClientRect();
         const isOutOfView =
-          rect.top < 76 || rect.bottom > window.innerHeight - 96;
+          rect.top < 72 || rect.bottom > window.innerHeight - 92;
         if (isOutOfView) {
           el.scrollIntoView({
             behavior: prefersReducedMotion ? 'auto' : 'smooth',
@@ -200,12 +260,14 @@ export function OnboardingTour({
               Bem-vindo ao MotoLucro
             </h2>
             <p className="text-sm text-secondary leading-relaxed">
-              O importante é saber seus custos e seus ganhos. Em <strong className="text-primary">30 segundos</strong> você entende como ajustar sua moto e fechar o dia — <strong className="text-primary">sem precisar criar conta</strong>.
+              O importante é saber seus custos e seus ganhos. Em{' '}
+              <strong className="text-primary">30 segundos</strong> você já configura sua moto e testa seu primeiro fechamento com 1 toque —{' '}
+              <strong className="text-primary">sem precisar criar conta</strong>.
             </p>
           </div>
 
           <div className="bg-subtle border border-border rounded-xl px-3.5 py-2.5 text-xs text-secondary leading-relaxed">
-            Seus dados ficam salvos neste aparelho. Você pode testar livremente nos campos destacados durante o guia.
+            Tudo fica salvo neste aparelho e você pode pular o guia quando quiser.
           </div>
 
           <div className="flex flex-col gap-2 pt-1">
@@ -224,25 +286,28 @@ export function OnboardingTour({
 
   if (!currentStep) return null;
 
-  // Calcula posição inteligente do card de explicação (abaixo ou acima do recorte)
-  const cardWidth = Math.min(380, viewport.width - VIEWPORT_MARGIN * 2);
-  const estimatedCardHeight = currentStep.simulateLabel ? 250 : 210;
+  // Calcula posição inteligente do card de explicação usando a altura real medida
+  const cardWidth = Math.min(400, viewport.width - VIEWPORT_MARGIN * 2);
+  const effectiveCardHeight = Math.min(cardHeight, viewport.height - VIEWPORT_MARGIN * 2);
 
-  let cardTop = Math.max(VIEWPORT_MARGIN, (viewport.height - estimatedCardHeight) / 2);
+  let cardTop = Math.max(VIEWPORT_MARGIN, (viewport.height - effectiveCardHeight) / 2);
   let cardLeft = Math.max(VIEWPORT_MARGIN, (viewport.width - cardWidth) / 2);
 
   if (targetRect) {
     const spaceBelow = viewport.height - (targetRect.top + targetRect.height) - VIEWPORT_MARGIN;
     const spaceAbove = targetRect.top - VIEWPORT_MARGIN;
 
-    if (spaceBelow >= estimatedCardHeight) {
+    if (spaceBelow >= effectiveCardHeight + 12) {
       cardTop = targetRect.top + targetRect.height + 12;
-    } else if (spaceAbove >= estimatedCardHeight) {
-      cardTop = Math.max(VIEWPORT_MARGIN, targetRect.top - estimatedCardHeight - 12);
+    } else if (spaceAbove >= effectiveCardHeight + 12) {
+      cardTop = targetRect.top - effectiveCardHeight - 12;
     } else if (spaceBelow >= spaceAbove) {
-      cardTop = Math.min(
-        viewport.height - estimatedCardHeight - VIEWPORT_MARGIN,
-        targetRect.top + targetRect.height + 12
+      cardTop = Math.max(
+        VIEWPORT_MARGIN,
+        Math.min(
+          viewport.height - effectiveCardHeight - VIEWPORT_MARGIN,
+          targetRect.top + targetRect.height + 10
+        )
       );
     } else {
       cardTop = VIEWPORT_MARGIN;
@@ -265,22 +330,22 @@ export function OnboardingTour({
       aria-labelledby="onboarding-step-title"
       className="fixed inset-0 z-50 pointer-events-none"
     >
-      {/* 4 faixas escuras ao redor do recorte: deixam o alvo 100% interativo e clicável */}
       {targetRect ? (
         <>
+          {/* 4 bloqueadores transparentes fora do recorte (deixam o campo iluminado 100% interativo) */}
           <div
             aria-hidden="true"
-            className="fixed left-0 right-0 top-0 bg-black/75 pointer-events-auto"
+            className="fixed left-0 right-0 top-0 pointer-events-auto"
             style={{ height: `${Math.max(0, targetRect.top)}px` }}
           />
           <div
             aria-hidden="true"
-            className="fixed left-0 right-0 bottom-0 bg-black/75 pointer-events-auto"
+            className="fixed left-0 right-0 bottom-0 pointer-events-auto"
             style={{ top: `${Math.min(viewport.height, bottomEdge)}px` }}
           />
           <div
             aria-hidden="true"
-            className="fixed left-0 bg-black/75 pointer-events-auto"
+            className="fixed left-0 pointer-events-auto"
             style={{
               top: `${targetRect.top}px`,
               height: `${targetRect.height}px`,
@@ -289,7 +354,7 @@ export function OnboardingTour({
           />
           <div
             aria-hidden="true"
-            className="fixed right-0 bg-black/75 pointer-events-auto"
+            className="fixed right-0 pointer-events-auto"
             style={{
               top: `${targetRect.top}px`,
               height: `${targetRect.height}px`,
@@ -297,15 +362,18 @@ export function OnboardingTour({
             }}
           />
 
-          {/* Borda luminosa destacando o campo/botão focado */}
+          {/* Recorte visual único: overlay escuro acompanha exatamente o border-radius sem cantos retos vazando */}
           <div
             aria-hidden="true"
-            className="fixed pointer-events-none rounded-2xl border-2 border-profit shadow-[0_0_0_4px_rgba(34,197,94,0.25)] transition-[top,left,width,height] duration-200"
+            className="fixed pointer-events-none border-2 border-profit transition-[top,left,width,height,border-radius] duration-200"
             style={{
               top: `${targetRect.top}px`,
               left: `${targetRect.left}px`,
               width: `${targetRect.width}px`,
               height: `${targetRect.height}px`,
+              borderRadius: `${targetRect.radius}px`,
+              boxShadow:
+                '0 0 0 4px rgba(34, 197, 94, 0.25), 0 0 0 9999px rgba(0, 0, 0, 0.72)',
             }}
           />
         </>
@@ -316,16 +384,17 @@ export function OnboardingTour({
         />
       )}
 
-      {/* Card flutuante de instrução do passo */}
+      {/* Card flutuante de instrução + escolhas rápidas em 1 toque */}
       <div
-        className="fixed pointer-events-auto bg-surface border border-border-strong rounded-2xl p-4 shadow-2xl space-y-3 animate-fade-soft"
+        ref={cardRef}
+        className="fixed pointer-events-auto bg-surface border border-border-strong rounded-2xl p-4 shadow-2xl space-y-3 max-h-[calc(100dvh-24px)] overflow-y-auto animate-fade-soft"
         style={{
           top: `${Math.max(VIEWPORT_MARGIN, cardTop)}px`,
           left: `${cardLeft}px`,
           width: `${cardWidth}px`,
         }}
       >
-        {/* Progresso + Pular */}
+        {/* Progresso + Pular (sempre acessível) */}
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 text-xs font-bold text-profit tabular-nums">
             <span className="w-2 h-2 rounded-full bg-profit" aria-hidden="true" />
@@ -350,23 +419,106 @@ export function OnboardingTour({
           </p>
         </div>
 
-        {/* Dica ao vivo opcional (ex.: lucro calculado na hora) */}
+        {/* Grupos de múltipla escolha rápida + opção "Outro" */}
+        {currentStep.choiceGroups && currentStep.choiceGroups.length > 0 && (
+          <div className="space-y-2.5">
+            {currentStep.choiceGroups.map((group) => {
+              const isOtherOpen = Boolean(openOtherGroups[group.id]);
+              const anyPresetSelected = group.options.some((o) => o.selected);
+              const showOtherSelected = isOtherOpen || (!anyPresetSelected && Boolean(otherDrafts[group.id]));
+
+              return (
+                <div key={group.id} className="space-y-1.5">
+                  <span className="block text-xs font-semibold text-secondary">
+                    {group.label}
+                  </span>
+
+                  <div className="flex flex-wrap gap-1.5" role="group" aria-label={group.label}>
+                    {group.options.map((opt) => {
+                      const active = Boolean(opt.selected) && !isOtherOpen;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => {
+                            setOpenOtherGroups((prev) => ({ ...prev, [group.id]: false }));
+                            opt.onSelect();
+                          }}
+                          className={[
+                            'min-h-[38px] px-3 rounded-xl text-xs font-bold inline-flex items-center gap-1 tabular-nums transition-colors duration-150',
+                            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary',
+                            active
+                              ? 'bg-action-primary text-action-primary-text'
+                              : 'bg-subtle border border-border text-primary hover:border-border-strong',
+                          ].join(' ')}
+                        >
+                          {active && <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
+                          <span>{opt.label}</span>
+                        </button>
+                      );
+                    })}
+
+                    {group.otherInput && (
+                      <button
+                        type="button"
+                        aria-expanded={isOtherOpen}
+                        onClick={() => {
+                          setOpenOtherGroups((prev) => {
+                            const nextOpen = !prev[group.id];
+                            if (nextOpen && otherDrafts[group.id] === undefined && group.otherInput?.initialValue) {
+                              setOtherDrafts((d) => ({
+                                ...d,
+                                [group.id]: group.otherInput?.initialValue ?? '',
+                              }));
+                            }
+                            return { ...prev, [group.id]: nextOpen };
+                          });
+                        }}
+                        className={[
+                          'min-h-[38px] px-3 rounded-xl text-xs font-bold inline-flex items-center gap-1 transition-colors duration-150',
+                          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary',
+                          showOtherSelected
+                            ? 'bg-profit/15 border border-profit/45 text-profit'
+                            : 'bg-subtle border border-border text-secondary hover:text-primary hover:border-border-strong',
+                        ].join(' ')}
+                      >
+                        <span>Outro</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {isOtherOpen && group.otherInput && (
+                    <div className="pt-0.5 animate-fade-soft">
+                      <input
+                        type="text"
+                        inputMode={group.otherInput.inputMode ?? 'decimal'}
+                        autoComplete="off"
+                        autoFocus
+                        maxLength={group.otherInput.maxLength ?? 24}
+                        aria-label={group.otherInput.ariaLabel}
+                        placeholder={group.otherInput.placeholder}
+                        value={otherDrafts[group.id] ?? ''}
+                        onChange={(e) => {
+                          const raw = e.target.value;
+                          setOtherDrafts((prev) => ({ ...prev, [group.id]: raw }));
+                          group.otherInput?.onApply(raw);
+                        }}
+                        className="w-full h-11 bg-subtle border border-action-primary/70 rounded-xl px-3 text-base font-semibold text-primary placeholder:text-muted placeholder:font-normal placeholder:text-xs tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary/30"
+                      />
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Retorno ao vivo do impacto da escolha */}
         {currentStep.liveHint && (
           <div className="bg-profit/10 border border-profit/30 rounded-xl px-3 py-1.5 text-xs font-semibold text-profit tabular-nums">
             {currentStep.liveHint}
           </div>
-        )}
-
-        {/* Atalho opcional de simulação em 1 toque */}
-        {currentStep.simulateLabel && currentStep.onSimulate && (
-          <button
-            type="button"
-            onClick={currentStep.onSimulate}
-            className="w-full min-h-[40px] px-3 rounded-xl bg-subtle border border-border hover:border-border-strong text-xs font-bold text-primary inline-flex items-center justify-center gap-1.5 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-cost shrink-0" aria-hidden="true" />
-            <span>{currentStep.simulateLabel}</span>
-          </button>
         )}
 
         {/* Navegação Voltar / Próximo ou Concluir */}

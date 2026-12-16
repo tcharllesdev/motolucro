@@ -25,7 +25,11 @@ import {
   sortDailyLogsDesc,
 } from './calculations';
 import { getSupabaseClient, getSupabaseCredentials } from './supabaseClient';
-import { evaluateEarningsExpression, formatEarningsInputValue } from './earningsExpression';
+import {
+  MAX_EARNINGS_VALUE,
+  evaluateEarningsExpression,
+  formatEarningsInputValue,
+} from './earningsExpression';
 import {
   LS_LOGS_KEY,
   LS_MAINT_KEY,
@@ -2161,6 +2165,11 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
   }
 
+  // Estado auxiliar visual do passo 2 do Onboarding (perfil de peças)
+  const [onboardingPartsPreset, setOnboardingPartsPreset] = useState<
+    '160cc' | '250cc' | 'alugada' | null
+  >(null);
+
   // Sincroniza a aba/sub-aba correta durante o tour guiado de Onboarding
   useEffect(() => {
     if (onboarding.phase !== 'tour') return;
@@ -2176,24 +2185,124 @@ export default function App() {
   }, [onboarding.phase, onboarding.stepIndex]);
 
   const onboardingSteps = useMemo<OnboardingStepConfig[]>(() => {
+    const applyFuelConsumption = (kmPerLiter: number) => {
+      const formatted = String(kmPerLiter).replace('.', ',');
+      setFuelConsumptionInput(formatted);
+      setSettings((prev) => ({ ...prev, fuel_consumption_km_l: kmPerLiter }));
+      setHasUnsavedBikeDraft(false);
+      applyPendingSyncUpdate((prev) => markSettingsDirty(prev, userId));
+    };
+
+    const applyFuelPrice = (price: number) => {
+      const formatted = price.toFixed(2).replace('.', ',');
+      setFuelPriceInput(formatted);
+      setSettings((prev) => ({ ...prev, fuel_price_per_liter: price }));
+      setHasUnsavedBikeDraft(false);
+      applyPendingSyncUpdate((prev) => markSettingsDirty(prev, userId));
+    };
+
+    const applySimulatedKm = (deltaKm: number) => {
+      const baseKm =
+        parsePositiveDecimal(kmStart, MAX_KM_ODOMETER) ??
+        (latestKmEnd > 0 ? latestKmEnd : 10000);
+      const nextEnd = Math.min(MAX_KM_ODOMETER, Math.round((baseKm + deltaKm) * 10) / 10);
+      setKmStart(String(baseKm));
+      setKmEnd(String(nextEnd));
+      setFormError('');
+    };
+
+    const applyPartsPreset = (preset: '160cc' | '250cc' | 'alugada') => {
+      setOnboardingPartsPreset(preset);
+      const nextItems: MaintenanceItem[] =
+        preset === '160cc'
+          ? createDemoMaintenanceItems()
+          : preset === '250cc'
+            ? [
+                { id: generateUuid(), name: 'Troca de óleo + filtro', cost: 85, duration_km: 2000 },
+                { id: generateUuid(), name: 'Pneu traseiro', cost: 380, duration_km: 12000 },
+                { id: generateUuid(), name: 'Kit relação', cost: 280, duration_km: 18000 },
+                { id: generateUuid(), name: 'Pastilhas de freio', cost: 70, duration_km: 6000 },
+              ]
+            : [];
+
+      const previousIds = maintenanceItems.map((item) => item.id);
+      setMaintenanceItems(nextItems);
+      applyPendingSyncUpdate((prev) => {
+        let next = prev;
+        for (const id of previousIds) {
+          next = markItemDelete(next, 'maint', id, userId);
+        }
+        for (const item of nextItems) {
+          next = markItemUpsert(next, 'maint', item.id, userId);
+        }
+        return next;
+      });
+    };
+
+    const currentDeltaKm =
+      liveMetrics.kmRodado > 0 ? Math.round(liveMetrics.kmRodado * 10) / 10 : null;
+
     return [
       {
         id: 'bike-fuel',
         target: 'bike-fuel',
         title: '1. Quanto sua moto gasta?',
         description:
-          'Informe o consumo (km/L) e o preço da gasolina. O app calcula na hora o custo de combustível por km.',
-        simulateLabel: 'Simular 35 km/L • R$ 6,19',
-        onSimulate: () => {
-          setFuelConsumptionInput('35');
-          setFuelPriceInput('6,19');
-          setSettings((prev) => ({
-            ...prev,
-            fuel_consumption_km_l: 35,
-            fuel_price_per_liter: 6.19,
-          }));
-          setHasUnsavedBikeDraft(false);
-        },
+          'Toque nas opções abaixo para já configurar seu perfil (ou digite direto nos campos destacados).',
+        choiceGroups: [
+          {
+            id: 'fuel-consumption',
+            label: 'Consumo da moto (km/L)',
+            options: [25, 30, 35, 40].map((kmL) => ({
+              id: `kml-${kmL}`,
+              label: `${kmL} km/L`,
+              selected: Math.abs(settings.fuel_consumption_km_l - kmL) < 0.01,
+              onSelect: () => applyFuelConsumption(kmL),
+            })),
+            otherInput: {
+              ariaLabel: 'Outro consumo da moto em km por litro',
+              placeholder: 'Digite quantos km/L sua moto faz (ex.: 28 ou 42)',
+              inputMode: 'decimal',
+              maxLength: 10,
+              initialValue: fuelConsumptionInput,
+              onApply: (raw) => {
+                setFuelConsumptionInput(raw);
+                const parsed = parsePositiveDecimal(raw, MAX_FUEL_CONSUMPTION);
+                if (parsed !== null) {
+                  setSettings((prev) => ({ ...prev, fuel_consumption_km_l: parsed }));
+                  setHasUnsavedBikeDraft(false);
+                  applyPendingSyncUpdate((prev) => markSettingsDirty(prev, userId));
+                }
+              },
+            },
+          },
+          {
+            id: 'fuel-price',
+            label: 'Preço da gasolina (R$/L)',
+            options: [5.8, 6.0, 6.3].map((price) => ({
+              id: `price-${price}`,
+              label: formatBRL(price),
+              selected: Math.abs(settings.fuel_price_per_liter - price) < 0.01,
+              onSelect: () => applyFuelPrice(price),
+            })),
+            otherInput: {
+              ariaLabel: 'Outro preço da gasolina por litro',
+              placeholder: 'Digite o preço do litro no seu posto (ex.: 6,19)',
+              inputMode: 'decimal',
+              maxLength: 10,
+              initialValue: fuelPriceInput,
+              onApply: (raw) => {
+                setFuelPriceInput(raw);
+                const parsed = parsePositiveDecimal(raw, MAX_FUEL_PRICE);
+                if (parsed !== null) {
+                  setSettings((prev) => ({ ...prev, fuel_price_per_liter: parsed }));
+                  setHasUnsavedBikeDraft(false);
+                  applyPendingSyncUpdate((prev) => markSettingsDirty(prev, userId));
+                }
+              },
+            },
+          },
+        ],
         liveHint: `Custo atual da moto: ${formatBRL(totalFixedCostPerKm)}/km`,
       },
       {
@@ -2201,7 +2310,33 @@ export default function App() {
         target: 'bike-parts',
         title: '2. Desgaste das peças no custo/km',
         description:
-          'Óleo, pneu e relação entram diluídos por km rodado. Já deixamos uma base pronta para você ajustar quando quiser.',
+          'Escolha o perfil que mais parece com a sua moto — você pode editar qualquer peça depois.',
+        choiceGroups: [
+          {
+            id: 'parts-profile',
+            label: 'Perfil de manutenção',
+            options: [
+              {
+                id: 'parts-160',
+                label: '125–160cc (padrão)',
+                selected: onboardingPartsPreset === '160cc',
+                onSelect: () => applyPartsPreset('160cc'),
+              },
+              {
+                id: 'parts-250',
+                label: '250cc+',
+                selected: onboardingPartsPreset === '250cc',
+                onSelect: () => applyPartsPreset('250cc'),
+              },
+              {
+                id: 'parts-alugada',
+                label: 'Alugada (só gasolina)',
+                selected: onboardingPartsPreset === 'alugada' || maintenanceItems.length === 0,
+                onSelect: () => applyPartsPreset('alugada'),
+              },
+            ],
+          },
+        ],
         liveHint: `Peças hoje: ${formatBRL(maintCostPerKm)}/km • Total: ${formatBRL(totalFixedCostPerKm)}/km`,
       },
       {
@@ -2209,29 +2344,93 @@ export default function App() {
         target: 'daily-earnings',
         title: '3. Lance quanto ganhou (some apps!)',
         description:
-          'Roda em mais de um app? Digite direto aqui ou toque no + (ex.: 120+90) que o app soma na hora.',
-        simulateLabel: 'Simular soma 120+90',
-        onSimulate: () => {
-          setEarnings('120+90');
-          setFormError('');
-        },
+          'Roda em mais de um app? Teste uma opção abaixo — o + soma os valores na hora.',
+        choiceGroups: [
+          {
+            id: 'sample-earnings',
+            label: 'Teste um ganho do dia',
+            options: [
+              {
+                id: 'earn-150',
+                label: 'R$ 150',
+                selected: earnings.trim() === '150',
+                onSelect: () => {
+                  setEarnings('150');
+                  setFormError('');
+                },
+              },
+              {
+                id: 'earn-200',
+                label: 'R$ 200',
+                selected: earnings.trim() === '200',
+                onSelect: () => {
+                  setEarnings('200');
+                  setFormError('');
+                },
+              },
+              {
+                id: 'earn-sum',
+                label: '120+90 (2 apps)',
+                selected: earnings.trim() === '120+90',
+                onSelect: () => {
+                  setEarnings('120+90');
+                  setFormError('');
+                },
+              },
+              {
+                id: 'earn-300',
+                label: 'R$ 300',
+                selected: earnings.trim() === '300',
+                onSelect: () => {
+                  setEarnings('300');
+                  setFormError('');
+                },
+              },
+            ],
+            otherInput: {
+              ariaLabel: 'Outro valor de ganho do dia',
+              placeholder: 'Digite um valor ou soma de apps (ex.: 110+85)',
+              inputMode: 'text',
+              maxLength: 60,
+              initialValue: earnings,
+              onApply: (raw) => {
+                setEarnings(raw);
+                setFormError('');
+              },
+            },
+          },
+        ],
       },
       {
         id: 'daily-km',
         target: 'daily-km',
-        title: '4. Digite o KM final e veja o lucro',
+        title: '4. Informe o KM final e veja o lucro',
         description:
-          'O KM inicial já vem puxado do último dia. Informe o KM final para ver seu lucro real — depois é só tocar em Salvar fechamento.',
-        simulateLabel: 'Simular +115 km rodados',
-        onSimulate: () => {
-          const baseKm =
-            parsePositiveDecimal(kmStart, MAX_KM_ODOMETER) ??
-            (latestKmEnd > 0 ? latestKmEnd : 10000);
-          const nextEnd = Math.min(MAX_KM_ODOMETER, Math.round((baseKm + 115) * 10) / 10);
-          setKmStart(String(baseKm));
-          setKmEnd(String(nextEnd));
-          setFormError('');
-        },
+          'O KM inicial já vem puxado do último dia. Teste uma distância abaixo para ver seu lucro real na hora.',
+        choiceGroups: [
+          {
+            id: 'sample-km',
+            label: 'Distância rodada no dia',
+            options: [80, 100, 120, 150].map((delta) => ({
+              id: `km-${delta}`,
+              label: `${delta} km`,
+              selected: currentDeltaKm !== null && Math.abs(currentDeltaKm - delta) < 0.2,
+              onSelect: () => applySimulatedKm(delta),
+            })),
+            otherInput: {
+              ariaLabel: 'Outra distância rodada em quilômetros',
+              placeholder: 'Digite quantos km você roda num dia (ex.: 135)',
+              inputMode: 'decimal',
+              maxLength: 10,
+              onApply: (raw) => {
+                const parsed = parsePositiveDecimal(raw, MAX_KM_ODOMETER);
+                if (parsed !== null) {
+                  applySimulatedKm(parsed);
+                }
+              },
+            },
+          },
+        ],
         liveHint:
           liveMetrics.kmRodado > 0 || liveMetrics.grossEarnings > 0
             ? `Lucro líquido ao vivo: ${formatBRL(liveMetrics.netProfit)} (${liveMetrics.kmRodado.toFixed(0)} km)`
@@ -2240,19 +2439,55 @@ export default function App() {
       {
         id: 'nav-painel',
         target: 'nav-painel',
-        title: '5. Acompanhe seu mês no Painel',
+        title: '5. Defina sua meta e acompanhe no Painel',
         description:
-          'Aqui você vê sua estimativa de fechamento do mês e o gráfico da semana. Tudo fica salvo neste aparelho — criar conta é opcional.',
+          'No Painel você vê a projeção do mês e o gráfico semanal. Já escolha sua meta mínima diária (criar conta é opcional):',
+        choiceGroups: [
+          {
+            id: 'daily-target',
+            label: 'Meta mínima por dia',
+            options: [150, 200, 250, 300].map((target) => ({
+              id: `target-${target}`,
+              label: `R$ ${target}`,
+              selected: Math.abs(dashboardGoals.dailyTarget - target) < 0.01,
+              onSelect: () => setDashboardDailyTarget(target),
+            })),
+            otherInput: {
+              ariaLabel: 'Outra meta diária em reais',
+              placeholder: 'Digite sua meta diária em reais (ex.: 220)',
+              inputMode: 'decimal',
+              maxLength: 12,
+              initialValue: String(dashboardGoals.dailyTarget).replace('.', ','),
+              onApply: (raw) => {
+                const parsed = parsePositiveDecimal(raw, MAX_EARNINGS_VALUE);
+                if (parsed !== null) {
+                  setDashboardDailyTarget(parsed);
+                }
+              },
+            },
+          },
+        ],
+        liveHint: `Meta ativa no Painel: ${formatBRL(dashboardGoals.dailyTarget)}/dia útil`,
       },
     ];
   }, [
+    settings.fuel_consumption_km_l,
+    settings.fuel_price_per_liter,
+    fuelConsumptionInput,
+    fuelPriceInput,
     totalFixedCostPerKm,
     maintCostPerKm,
+    maintenanceItems,
+    onboardingPartsPreset,
+    earnings,
     kmStart,
     latestKmEnd,
     liveMetrics.kmRodado,
     liveMetrics.grossEarnings,
     liveMetrics.netProfit,
+    dashboardGoals.dailyTarget,
+    setDashboardDailyTarget,
+    userId,
   ]);
 
   return (
