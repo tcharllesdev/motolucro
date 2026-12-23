@@ -110,7 +110,7 @@ export function EarningsInput({
       : evaluation.status === 'incomplete'
         ? 'border-cost focus-visible:border-cost focus-visible:ring-cost/30'
         : evaluation.isFormula && evaluation.status === 'valid'
-          ? 'border-profit focus-visible:border-profit focus-visible:ring-profit/30'
+          ? 'border-border-strong focus-visible:border-action-primary focus-visible:ring-action-primary/25'
           : 'border-border focus-visible:border-action-primary focus-visible:ring-action-primary/25';
 
   const hasFeedback =
@@ -175,8 +175,8 @@ export function EarningsInput({
           onClick={handleInsertPlus}
           className={[
             'absolute right-1.5 flex h-11 w-11 items-center justify-center rounded-lg',
-            'border border-profit/35 bg-profit/15 text-profit',
-            'hover:bg-profit/25 active:scale-95',
+            'border border-border-strong bg-surface text-primary',
+            'hover:bg-subtle active:scale-95',
             'transition-[background-color,transform] duration-150',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary',
             'disabled:opacity-40',
@@ -209,7 +209,7 @@ export function EarningsInput({
           )}
 
           {evaluation.isFormula && evaluation.status === 'valid' && evaluation.value !== null && (
-            <p className="text-profit font-semibold animate-fade-soft">
+            <p className="text-primary font-semibold animate-fade-soft">
               = {formatBRL(evaluation.value)}
               {!isCompact && (
                 <span className="font-normal text-secondary ml-1.5">(Enter ou sair aplica)</span>
@@ -222,7 +222,7 @@ export function EarningsInput({
             lastCalculation !== null && (
               <p className="text-secondary animate-fade-soft">
                 Soma: {lastCalculation.formula} ={' '}
-                <span className="text-profit font-semibold">
+                <span className="text-primary font-semibold">
                   {formatBRL(lastCalculation.total)}
                 </span>
               </p>

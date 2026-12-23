@@ -274,7 +274,7 @@ export function UnexpectedExpensesPanel({
                         <button
                           type="button"
                           onClick={() => onConfirmDelete(u)}
-                          className="min-h-[44px] px-3 rounded-lg bg-loss text-white dark:text-[#0E0F11] text-xs font-bold hover:brightness-110 transition-[filter] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
+                          className="min-h-[44px] px-3 rounded-lg bg-loss text-white dark:text-[#111315] text-xs font-bold hover:brightness-110 transition-[filter] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
                         >
                           Sim
                         </button>

@@ -10,7 +10,7 @@
     root.classList.toggle('dark', isDark);
     root.style.colorScheme = isDark ? 'dark' : 'light';
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', isDark ? '#0E0F11' : '#F3F5F7');
+    if (meta) meta.setAttribute('content', isDark ? '#0F1113' : '#F3F3F1');
   } catch (e) {
     // fallback silencioso
   }

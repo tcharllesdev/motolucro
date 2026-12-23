@@ -82,7 +82,7 @@ export function SegmentedControl<T extends string>({
             {opt.badge !== undefined && (
               <span
                 className={`text-xs tabular-nums px-1.5 py-0.5 rounded-md ${
-                  isSelected ? 'bg-subtle text-primary' : 'text-muted'
+                  isSelected ? 'bg-subtle text-primary' : 'text-secondary'
                 }`}
               >
                 {opt.badge}

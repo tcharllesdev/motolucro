@@ -11,15 +11,15 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-action-primary text-action-primary-text hover:brightness-105 active:scale-[0.98] shadow-sm font-bold',
+    'bg-action-primary text-action-primary-text hover:bg-action-primary/85 active:bg-action-primary/75 active:scale-[0.98] shadow-sm font-bold',
   secondary:
     'bg-subtle text-primary border border-border hover:border-border-strong active:scale-[0.98] font-semibold',
   ghost:
     'bg-transparent text-secondary hover:text-primary hover:bg-subtle active:scale-[0.98] font-medium',
   danger:
-    'bg-loss text-white dark:text-[#0E0F11] hover:brightness-110 active:scale-[0.98] font-bold',
+    'bg-loss text-white dark:text-[#111315] hover:brightness-110 active:scale-[0.98] font-bold',
   cost:
-    'bg-cost text-white dark:text-[#0E0F11] hover:brightness-105 active:scale-[0.98] font-bold',
+    'bg-cost text-white dark:text-[#111315] hover:brightness-105 active:scale-[0.98] font-bold',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {

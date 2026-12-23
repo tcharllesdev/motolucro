@@ -4,8 +4,8 @@ export type ThemePreference = 'auto' | 'light' | 'dark';
 export type ResolvedTheme = 'light' | 'dark';
 
 const LS_THEME_KEY = 'motolucro_theme';
-const THEME_COLOR_LIGHT = '#F3F5F7';
-const THEME_COLOR_DARK = '#0E0F11';
+const THEME_COLOR_LIGHT = '#F3F3F1';
+const THEME_COLOR_DARK = '#0F1113';
 
 function readStoredTheme(): ThemePreference {
   if (typeof window === 'undefined') return 'auto';

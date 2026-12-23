@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Bike, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, X } from 'lucide-react';
 import { Button } from '../ui/Button';
+import { ValoLogo } from '../ui/ValoLogo';
 import { OnboardingPhase } from '../../hooks/useOnboarding';
 
 export interface OnboardingChoiceOption {
@@ -207,47 +208,57 @@ export function OnboardingTour({
     }
 
     let rafId = 0;
+    let fallbackTimer = 0;
+    let retryTimer = 0;
     let settleTimer = 0;
     let lateSettleTimer = 0;
+    let didRunScrollAndMeasure = false;
 
     const scrollAndMeasure = () => {
       const el = findVisibleTarget(currentStep.target);
-      if (el) {
-        const isFixedChrome = Boolean(el.closest('header, nav'));
-        if (!isFixedChrome) {
-          const prefersReducedMotion =
-            typeof window !== 'undefined' &&
-            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-          const rect = el.getBoundingClientRect();
-          const vp = readViewportMetrics();
-          const desiredTop = STICKY_HEADER_CLEARANCE + CUTOUT_PADDING;
-          const spaceAbove = rect.top - CUTOUT_PADDING - VIEWPORT_MARGIN;
-          const spaceBelow = vp.height - (rect.bottom + CUTOUT_PADDING) - VIEWPORT_MARGIN;
-          const bestAvailable = Math.max(spaceAbove, spaceBelow);
+      if (!el) {
+        measureTarget();
+        return;
+      }
+      if (didRunScrollAndMeasure) return;
+      didRunScrollAndMeasure = true;
+      const isFixedChrome = Boolean(el.closest('header, nav'));
+      if (!isFixedChrome) {
+        const prefersReducedMotion =
+          typeof window !== 'undefined' &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const rect = el.getBoundingClientRect();
+        const vp = readViewportMetrics();
+        const desiredTop = STICKY_HEADER_CLEARANCE + CUTOUT_PADDING;
+        const spaceAbove = rect.top - CUTOUT_PADDING - VIEWPORT_MARGIN;
+        const spaceBelow = vp.height - (rect.bottom + CUTOUT_PADDING) - VIEWPORT_MARGIN;
+        const bestAvailable = Math.max(spaceAbove, spaceBelow);
 
-          // Posiciona o alvo logo abaixo do header fixo quando houver pouca folga ou estiver fora da tela
-          if (
-            rect.top < STICKY_HEADER_CLEARANCE ||
-            rect.bottom > vp.height - 92 ||
-            bestAvailable < 300
-          ) {
-            const deltaY = rect.top - desiredTop;
-            if (Math.abs(deltaY) > 12) {
-              const isFarOffscreen = rect.bottom < 0 || rect.top > vp.height;
-              window.scrollBy({
-                top: deltaY,
-                behavior: prefersReducedMotion || isFarOffscreen ? 'auto' : 'smooth',
-              });
-            }
+        // Posiciona o alvo logo abaixo do header fixo quando houver pouca folga ou estiver fora da tela
+        if (
+          rect.top < STICKY_HEADER_CLEARANCE ||
+          rect.bottom > vp.height - 92 ||
+          bestAvailable < 300
+        ) {
+          const deltaY = rect.top - desiredTop;
+          if (Math.abs(deltaY) > 12) {
+            const isFarOffscreen = rect.bottom < 0 || rect.top > vp.height;
+            window.scrollBy({
+              top: deltaY,
+              behavior: prefersReducedMotion || isFarOffscreen ? 'auto' : 'smooth',
+            });
           }
         }
       }
       measureTarget();
-      settleTimer = window.setTimeout(measureTarget, 260);
-      lateSettleTimer = window.setTimeout(measureTarget, 520);
     };
 
+    measureTarget();
     rafId = window.requestAnimationFrame(scrollAndMeasure);
+    fallbackTimer = window.setTimeout(scrollAndMeasure, 16);
+    retryTimer = window.setTimeout(scrollAndMeasure, 64);
+    settleTimer = window.setTimeout(measureTarget, 260);
+    lateSettleTimer = window.setTimeout(measureTarget, 520);
 
     const handleReposition = () => measureTarget();
     window.addEventListener('resize', handleReposition);
@@ -266,6 +277,8 @@ export function OnboardingTour({
 
     return () => {
       window.cancelAnimationFrame(rafId);
+      window.clearTimeout(fallbackTimer);
+      window.clearTimeout(retryTimer);
       window.clearTimeout(settleTimer);
       window.clearTimeout(lateSettleTimer);
       window.removeEventListener('resize', handleReposition);
@@ -304,9 +317,11 @@ export function OnboardingTour({
       >
         <div className="w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto bg-surface border border-border-strong rounded-2xl p-5 shadow-2xl space-y-4">
           <div className="flex items-start justify-between gap-3">
-            <div className="w-11 h-11 rounded-xl bg-profit/15 border border-profit/30 flex items-center justify-center text-profit shrink-0">
-              <Bike className="w-6 h-6" aria-hidden="true" />
-            </div>
+            <ValoLogo
+              variant="symbol"
+              aria-hidden="true"
+              className="w-12 h-12 -ml-1 shrink-0"
+            />
             <button
               type="button"
               onClick={onSkip}
@@ -322,7 +337,7 @@ export function OnboardingTour({
               id="onboarding-welcome-title"
               className="text-xl font-extrabold text-primary tracking-tight"
             >
-              Bem-vindo ao MotoLucro
+              Bem-vindo ao Valô
             </h2>
             <p className="text-sm text-secondary leading-relaxed">
               O importante é saber seus custos e seus ganhos. Em{' '}
@@ -400,13 +415,13 @@ export function OnboardingTour({
 
   const bottomEdge = targetRect ? targetRect.top + targetRect.height : 0;
   const rightEdge = targetRect ? targetRect.left + targetRect.width : 0;
-  const liveHintTone = currentStep.liveHintTone ?? 'profit';
+  const liveHintTone = currentStep.liveHintTone ?? 'neutral';
   const liveHintClass =
     liveHintTone === 'loss'
       ? 'bg-loss/10 border-loss/35 text-loss'
-      : liveHintTone === 'neutral'
-        ? 'bg-subtle border-border text-secondary'
-        : 'bg-profit/10 border-profit/30 text-profit';
+      : liveHintTone === 'profit'
+        ? 'bg-profit/10 border-profit/30 text-profit'
+        : 'bg-subtle border-border text-primary';
 
   const handleAdvance = () => {
     if (isLastStep) {
@@ -458,7 +473,7 @@ export function OnboardingTour({
           {/* Recorte visual único: overlay escuro acompanha exatamente o border-radius sem cantos retos */}
           <div
             aria-hidden="true"
-            className="fixed pointer-events-none border-2 border-profit transition-[top,left,width,height,border-radius] duration-200"
+            className="fixed pointer-events-none border-2 border-brand transition-[top,left,width,height,border-radius] duration-200"
             style={{
               top: `${targetRect.top}px`,
               left: `${targetRect.left}px`,
@@ -466,7 +481,7 @@ export function OnboardingTour({
               height: `${targetRect.height}px`,
               borderRadius: `${targetRect.radius}px`,
               boxShadow:
-                '0 0 0 4px rgb(var(--profit) / 0.25), 0 0 0 9999px rgba(0, 0, 0, 0.72)',
+                '0 0 0 4px rgb(var(--brand) / 0.28), 0 0 0 9999px rgba(0, 0, 0, 0.72)',
             }}
           />
         </>
@@ -495,7 +510,7 @@ export function OnboardingTour({
           className="h-1 w-full bg-subtle shrink-0 overflow-hidden"
         >
           <div
-            className="h-full bg-profit transition-[width] duration-200"
+            className="h-full bg-brand transition-[width] duration-200"
             style={{ width: `${progressPct}%` }}
           />
         </div>
@@ -503,8 +518,8 @@ export function OnboardingTour({
         {/* Cabeçalho compacto fixo: passo + feedback ao vivo + Pular */}
         <div className="shrink-0 px-3.5 pt-2 pb-1 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-profit tabular-nums shrink-0">
-              <span className="w-1.5 h-1.5 rounded-full bg-profit" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-primary tabular-nums shrink-0">
+              <span className="w-2 h-2 rounded-full bg-brand" aria-hidden="true" />
               <span className="sr-only">Passo </span>
               {stepIndex + 1}/{steps.length}
             </span>
@@ -621,7 +636,7 @@ export function OnboardingTour({
                             'min-h-[44px] px-1 rounded-xl text-xs font-bold inline-flex items-center justify-center whitespace-nowrap transition-colors duration-150',
                             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary',
                             showOtherSelected
-                              ? 'bg-profit/15 border border-profit/50 text-profit'
+                              ? 'bg-action-primary text-action-primary-text shadow-sm'
                               : 'bg-subtle border border-border text-secondary hover:text-primary hover:border-border-strong',
                           ].join(' ')}
                         >
@@ -683,7 +698,7 @@ export function OnboardingTour({
             type="button"
             data-onboarding-next="true"
             onClick={handleAdvance}
-            className="min-h-[44px] px-4 rounded-xl bg-action-primary text-action-primary-text text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 hover:brightness-105 active:scale-[0.98] transition-[transform,filter] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
+            className="min-h-[44px] px-4 rounded-xl bg-action-primary text-action-primary-text text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 hover:bg-action-primary/85 active:bg-action-primary/75 active:scale-[0.98] transition-[background-color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
           >
             <span>{isLastStep ? 'Começar a usar' : 'Próximo'}</span>
             {!isLastStep && <ArrowRight className="w-4 h-4" aria-hidden="true" />}

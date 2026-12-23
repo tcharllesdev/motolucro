@@ -48,7 +48,7 @@ export function WeeklyEarningsChart({
       {/* Cabeçalho + Badge de meta */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <BarChart3 className="w-4 h-4 text-profit shrink-0" aria-hidden="true" />
+          <BarChart3 className="w-4 h-4 text-secondary shrink-0" aria-hidden="true" />
           <h2 className="text-base font-bold text-primary leading-tight">
             Faturamento na semana
           </h2>
@@ -99,7 +99,15 @@ export function WeeklyEarningsChart({
         </span>
         <span className="text-xs font-semibold tabular-nums">
           <span className="text-secondary font-medium">Líquido </span>
-          <span className={chart.totalNet >= 0 ? 'text-profit' : 'text-loss'}>
+          <span
+            className={
+              chart.totalNet > 0
+                ? 'text-profit'
+                : chart.totalNet < 0
+                  ? 'text-loss'
+                  : 'text-primary'
+            }
+          >
             {formatBRL(chart.totalNet)}
           </span>
         </span>
@@ -155,7 +163,9 @@ export function WeeklyEarningsChart({
                   type="button"
                   aria-pressed={isSelected}
                   aria-label={`${day.fullLabel}: ${
-                    day.hasLog ? `${formatBRL(day.grossEarnings)} bruto` : 'sem lançamento'
+                    day.hasLog
+                      ? `${formatBRL(day.grossEarnings)} bruto (${day.hitTarget ? 'na meta' : 'abaixo da meta'})`
+                      : 'sem lançamento'
                   }`}
                   onClick={() => setSelectedDate(day.dateStr)}
                   className="relative h-full w-full rounded-lg group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
@@ -208,9 +218,9 @@ export function WeeklyEarningsChart({
                 aria-hidden="true"
                 onClick={() => setSelectedDate(day.dateStr)}
                 className={[
-                  'min-h-[40px] py-1 rounded-lg flex flex-col items-center justify-center gap-1 transition-colors duration-150',
+                  'min-h-[40px] py-1 rounded-lg flex flex-col items-center justify-center gap-1.5 transition-colors duration-150',
                   day.isToday
-                    ? 'text-profit font-bold'
+                    ? 'bg-subtle text-primary font-extrabold'
                     : isSelected
                       ? 'text-primary font-bold'
                       : 'text-secondary font-medium',
@@ -218,18 +228,18 @@ export function WeeklyEarningsChart({
               >
                 <span
                   className={`text-xs leading-none ${
-                    isSelected ? 'underline decoration-2 underline-offset-4' : ''
+                    isSelected ? 'underline decoration-2 underline-offset-2' : ''
                   }`}
                 >
                   {day.shortLabel}
                 </span>
                 <span
                   className={`text-[11px] leading-none tabular-nums tracking-tight ${
-                    isSelected
-                      ? day.isToday
-                        ? 'text-profit/90 font-semibold'
-                        : 'text-secondary font-semibold'
-                      : 'text-muted font-normal'
+                    day.isToday
+                      ? 'text-primary font-semibold'
+                      : isSelected
+                        ? 'text-secondary font-semibold'
+                        : 'text-muted font-normal'
                   }`}
                 >
                   {day.dateShort}
@@ -242,7 +252,7 @@ export function WeeklyEarningsChart({
 
       {/* Detalhe interativo do dia selecionado */}
       {selectedDay && (
-        <div className="bg-subtle rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="bg-subtle/60 border border-border rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
           {selectedDay.hasLog ? (
             <>
               <div className="space-y-0.5 min-w-0">
@@ -280,11 +290,15 @@ export function WeeklyEarningsChart({
                 </div>
               </div>
 
-              <div className="text-right shrink-0">
+              <div className="ml-auto text-right shrink-0">
                 <span className="block text-muted">Lucro líquido</span>
                 <span
                   className={`text-sm font-extrabold tabular-nums ${
-                    selectedDay.netProfit >= 0 ? 'text-profit' : 'text-loss'
+                    selectedDay.netProfit > 0
+                      ? 'text-profit'
+                      : selectedDay.netProfit < 0
+                        ? 'text-loss'
+                        : 'text-primary'
                   }`}
                 >
                   {formatSignedBRL(selectedDay.netProfit)}
@@ -305,7 +319,7 @@ export function WeeklyEarningsChart({
                 <button
                   type="button"
                   onClick={() => onSelectDateToLog(selectedDay.dateStr)}
-                  className="min-h-[44px] px-3 -my-1.5 -mr-1.5 rounded-xl text-xs font-bold text-profit hover:bg-profit/10 shrink-0 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
+                  className="min-h-[44px] px-3 -my-1.5 -mr-1.5 rounded-xl bg-surface border border-border-strong hover:bg-canvas text-xs font-bold text-primary shrink-0 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
                 >
                   Lançar dia
                 </button>

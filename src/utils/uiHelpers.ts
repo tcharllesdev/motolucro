@@ -59,7 +59,7 @@ export function getGrossPerKmTierMeta(tier: GrossPerKmTier): {
   textClass: string;
 } {
   if (tier === 'high') {
-    return { label: 'Bom', textClass: 'text-profit' };
+    return { label: 'Bom', textClass: 'text-primary' };
   }
   if (tier === 'medium') {
     return { label: 'Médio', textClass: 'text-cost' };

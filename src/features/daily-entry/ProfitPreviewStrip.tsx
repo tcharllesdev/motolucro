@@ -14,10 +14,15 @@ export function ProfitPreviewStrip({
   unexpectedOnFormDate,
 }: ProfitPreviewStripProps) {
   const tierMeta = getGrossPerKmTierMeta(getGrossPerKmTier(metrics.grossPerKm));
-  const isNegative = metrics.netProfit < 0;
+  const netProfitColorClass =
+    metrics.netProfit > 0
+      ? 'text-profit'
+      : metrics.netProfit < 0
+        ? 'text-loss'
+        : 'text-primary';
 
   return (
-    <div className="bg-subtle border border-border rounded-xl p-3.5 space-y-2">
+    <div className="bg-subtle/60 border border-border rounded-xl p-3.5 space-y-2">
       {unexpectedOnFormDate > 0 && !hasActiveInput && (
         <div className="flex items-start gap-2 text-xs text-cost bg-cost/10 border border-cost/30 rounded-lg px-2.5 py-2">
           <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
@@ -32,9 +37,7 @@ export function ProfitPreviewStrip({
         <div>
           <span className="text-xs font-medium text-secondary block">Lucro líquido</span>
           <span
-            className={`text-[28px] font-extrabold leading-[1.15] tracking-tight tabular-nums block ${
-              isNegative ? 'text-loss' : 'text-profit'
-            }`}
+            className={`text-[28px] font-extrabold leading-[1.15] tracking-tight tabular-nums block ${netProfitColorClass}`}
           >
             {formatBRL(metrics.netProfit)}
           </span>

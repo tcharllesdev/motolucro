@@ -124,7 +124,7 @@ export function BikeMaintenancePanel({
               <span
                 role="status"
                 aria-live="polite"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-profit bg-profit/15 border border-profit/30 px-3 py-1.5 rounded-full animate-fade-soft"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-primary bg-subtle border border-border-strong px-3 py-1.5 rounded-full animate-fade-soft"
               >
                 <Check className="w-3.5 h-3.5" aria-hidden="true" />
                 Salvo
@@ -352,7 +352,7 @@ export function BikeMaintenancePanel({
                         <button
                           type="button"
                           onClick={() => onConfirmDeleteMaint(item)}
-                          className="min-h-[44px] px-3 rounded-lg bg-loss text-white dark:text-[#0E0F11] text-xs font-bold hover:brightness-110 transition-[filter] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
+                          className="min-h-[44px] px-3 rounded-lg bg-loss text-white dark:text-[#111315] text-xs font-bold hover:brightness-110 transition-[filter] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
                         >
                           Sim
                         </button>

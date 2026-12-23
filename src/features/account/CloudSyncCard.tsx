@@ -40,7 +40,7 @@ export interface CloudSyncCardProps {
 }
 
 const STATUS_STYLES: Record<AuthStatusKind, string> = {
-  success: 'bg-profit/10 border-profit/35 text-profit',
+  success: 'bg-subtle border-border-strong text-primary',
   info: 'bg-info/10 border-info/35 text-info',
   warning: 'bg-cost/10 border-cost/35 text-cost',
   error: 'bg-loss/10 border-loss/35 text-loss',
@@ -77,7 +77,7 @@ export function CloudSyncCard({
   const badgeClass = hasPendingLocalChanges
     ? 'bg-cost/15 border-cost/35 text-cost'
     : isLoggedIn
-      ? 'bg-profit/15 border-profit/35 text-profit'
+      ? 'bg-subtle border-border-strong text-primary'
       : 'bg-subtle border-border text-secondary';
 
   return (
@@ -135,7 +135,7 @@ export function CloudSyncCard({
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
               <span className="text-xs text-secondary block">Conectado como</span>
-              <span className="text-sm font-bold text-profit block truncate">{userEmail}</span>
+              <span className="text-sm font-bold text-primary block truncate">{userEmail}</span>
             </div>
 
             <Button type="button" variant="secondary" size="md" onClick={onLogout} className="shrink-0">
@@ -177,14 +177,14 @@ export function CloudSyncCard({
         <form onSubmit={onSubmitAuth} className="space-y-3" noValidate>
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-bold text-primary flex items-center gap-1.5">
-              <LogIn className="w-4 h-4 text-profit" aria-hidden="true" />
+              <LogIn className="w-4 h-4 text-secondary" aria-hidden="true" />
               <span>{authMode === 'login' ? 'Entrar na sua conta' : 'Criar nova conta'}</span>
             </h3>
 
             <button
               type="button"
               onClick={onToggleAuthMode}
-              className="min-h-[44px] px-2 -mr-2 text-xs font-semibold text-profit hover:underline rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
+              className="min-h-[44px] px-2 -mr-2 text-xs font-semibold text-primary underline decoration-border-strong underline-offset-2 hover:decoration-primary rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
             >
               {authMode === 'login' ? 'Criar conta' : 'Já tenho conta'}
             </button>

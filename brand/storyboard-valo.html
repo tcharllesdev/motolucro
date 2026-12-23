@@ -1,0 +1,2085 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="sol" data-font="onest" data-filter="all">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Valô — Storyboard de Direção Visual & Tipografia</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Onest:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    /* =====================================================================
+       BOARD CHROME TOKENS (Neutro estilo Apple/Figma, acompanha Sol & Noite)
+       ===================================================================== */
+    :root {
+      --board-bg: #ECECEE;
+      --board-surface: #FFFFFF;
+      --board-subtle: #F4F4F6;
+      --board-border: #DCDCE0;
+      --board-border-strong: #C6C6CC;
+      --board-text: #111214;
+      --board-text-2: #52555E;
+      --board-text-3: #6E727D;
+      --board-pill-active: #141619;
+      --board-pill-active-text: #FFFFFF;
+      --phone-bezel: #1A1C20;
+      --phone-shadow: 0 18px 40px -18px rgba(17, 18, 20, 0.22), 0 2px 6px rgba(17, 18, 20, 0.06);
+      --font-active: "Onest", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    html[data-theme="noite"] {
+      --board-bg: #0B0C0E;
+      --board-surface: #131518;
+      --board-subtle: #1B1E23;
+      --board-border: #262A32;
+      --board-border-strong: #373D48;
+      --board-text: #F2F4F7;
+      --board-text-2: #A6ACB8;
+      --board-text-3: #828996;
+      --board-pill-active: #F2F4F7;
+      --board-pill-active-text: #111315;
+      --phone-bezel: #272B33;
+      --phone-shadow: 0 22px 48px -18px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.05);
+    }
+
+    html[data-font="onest"] {
+      --font-active: "Onest", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    html[data-font="geist"] {
+      --font-active: "Geist", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    /* =====================================================================
+       TERRITORY TOKENS — SOL (CLARO) & NOITE (ESCURO)
+       ===================================================================== */
+
+    /* TERRITÓRIO 1 — Tinta & Sinal */
+    .territory-t1 {
+      --brand: #CC4414;
+      --brand-on: #FFFFFF;
+      --brand-soft: rgba(204, 68, 20, 0.11);
+      --brand-border: rgba(204, 68, 20, 0.26);
+      --action-primary: #141619;
+      --action-primary-text: #FFFFFF;
+      --action-soft: rgba(20, 22, 25, 0.08);
+      --canvas: #F3F3F1;
+      --surface: #FFFFFF;
+      --subtle: #EAEAE6;
+      --border: #DCDCD6;
+      --border-strong: #BFBFB7;
+      --text-primary: #141619;
+      --text-secondary: #4E535C;
+      --text-muted: #686E78;
+      --profit: #0F7A42;
+      --profit-soft: rgba(15, 122, 66, 0.10);
+      --profit-border: rgba(15, 122, 66, 0.24);
+      --cost: #8F5A00;
+      --cost-soft: rgba(143, 90, 0, 0.11);
+      --loss: #C4252D;
+      --loss-soft: rgba(196, 37, 45, 0.10);
+    }
+
+    html[data-theme="noite"] .territory-t1 {
+      --brand: #F06A3A;
+      --brand-on: #111315;
+      --brand-soft: rgba(240, 106, 58, 0.14);
+      --brand-border: rgba(240, 106, 58, 0.30);
+      --action-primary: #F2F4F7;
+      --action-primary-text: #111315;
+      --action-soft: rgba(242, 244, 247, 0.10);
+      --canvas: #0F1113;
+      --surface: #181B1F;
+      --subtle: #22262C;
+      --border: #2C313A;
+      --border-strong: #414854;
+      --text-primary: #F2F4F7;
+      --text-secondary: #A9B0BC;
+      --text-muted: #848C99;
+      --profit: #38C982;
+      --profit-soft: rgba(56, 201, 130, 0.12);
+      --profit-border: rgba(56, 201, 130, 0.26);
+      --cost: #E5B54F;
+      --cost-soft: rgba(229, 181, 79, 0.13);
+      --loss: #F26B6B;
+      --loss-soft: rgba(242, 107, 107, 0.13);
+    }
+
+    /* TERRITÓRIO 2 — Cobalto Preciso */
+    .territory-t2 {
+      --brand: #1D4ED8;
+      --brand-on: #FFFFFF;
+      --brand-soft: rgba(29, 78, 216, 0.10);
+      --brand-border: rgba(29, 78, 216, 0.25);
+      --action-primary: #1D4ED8;
+      --action-primary-text: #FFFFFF;
+      --action-soft: rgba(29, 78, 216, 0.10);
+      --canvas: #F5F6F8;
+      --surface: #FFFFFF;
+      --subtle: #EBEEF3;
+      --border: #D9DFE8;
+      --border-strong: #B9C2D0;
+      --text-primary: #111215;
+      --text-secondary: #4B5260;
+      --text-muted: #656E7D;
+      --profit: #0F7A42;
+      --profit-soft: rgba(15, 122, 66, 0.10);
+      --profit-border: rgba(15, 122, 66, 0.24);
+      --cost: #9A5506;
+      --cost-soft: rgba(154, 85, 6, 0.10);
+      --loss: #C4252D;
+      --loss-soft: rgba(196, 37, 45, 0.10);
+    }
+
+    html[data-theme="noite"] .territory-t2 {
+      --brand: #5C8EF2;
+      --brand-on: #091326;
+      --brand-soft: rgba(92, 142, 242, 0.14);
+      --brand-border: rgba(92, 142, 242, 0.30);
+      --action-primary: #5C8EF2;
+      --action-primary-text: #091326;
+      --action-soft: rgba(92, 142, 242, 0.14);
+      --canvas: #111215;
+      --surface: #1A1C21;
+      --subtle: #24272E;
+      --border: #2F333D;
+      --border-strong: #454B59;
+      --text-primary: #F3F5F8;
+      --text-secondary: #A9B0BE;
+      --text-muted: #858D9C;
+      --profit: #38C982;
+      --profit-soft: rgba(56, 201, 130, 0.12);
+      --profit-border: rgba(56, 201, 130, 0.26);
+      --cost: #F0B429;
+      --cost-soft: rgba(240, 180, 41, 0.13);
+      --loss: #F26B6B;
+      --loss-soft: rgba(242, 107, 107, 0.13);
+    }
+
+    /* TERRITÓRIO 3 — Petróleo & Concreto */
+    .territory-t3 {
+      --brand: #0E5A6D;
+      --brand-on: #FFFFFF;
+      --brand-soft: rgba(14, 90, 109, 0.10);
+      --brand-border: rgba(14, 90, 109, 0.24);
+      --action-primary: #0E5A6D;
+      --action-primary-text: #FFFFFF;
+      --action-soft: rgba(14, 90, 109, 0.10);
+      --canvas: #F4F4F0;
+      --surface: #FFFFFF;
+      --subtle: #EAEAE4;
+      --border: #DADAD2;
+      --border-strong: #BDBDB3;
+      --text-primary: #141717;
+      --text-secondary: #4A5454;
+      --text-muted: #657070;
+      --profit: #167A40;
+      --profit-soft: rgba(22, 122, 64, 0.10);
+      --profit-border: rgba(22, 122, 64, 0.24);
+      --cost: #9C5608;
+      --cost-soft: rgba(156, 86, 8, 0.10);
+      --loss: #C0262D;
+      --loss-soft: rgba(192, 38, 45, 0.10);
+    }
+
+    html[data-theme="noite"] .territory-t3 {
+      --brand: #4FB5C6;
+      --brand-on: #071A1F;
+      --brand-soft: rgba(79, 181, 198, 0.14);
+      --brand-border: rgba(79, 181, 198, 0.30);
+      --action-primary: #4FB5C6;
+      --action-primary-text: #071A1F;
+      --action-soft: rgba(79, 181, 198, 0.14);
+      --canvas: #111414;
+      --surface: #1A1F1F;
+      --subtle: #242A2A;
+      --border: #303838;
+      --border-strong: #465252;
+      --text-primary: #F2F5F5;
+      --text-secondary: #A6B3B3;
+      --text-muted: #829090;
+      --profit: #42CF84;
+      --profit-soft: rgba(66, 207, 132, 0.12);
+      --profit-border: rgba(66, 207, 132, 0.26);
+      --cost: #ECB33C;
+      --cost-soft: rgba(236, 179, 60, 0.13);
+      --loss: #F06A6A;
+      --loss-soft: rgba(240, 106, 106, 0.13);
+    }
+
+    /* =====================================================================
+       BASE RESET & BOARD LAYOUT
+       ===================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      font-family: var(--font-active);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      background: var(--board-bg);
+      color: var(--board-text);
+      line-height: 1.45;
+      transition: background-color 180ms ease, color 180ms ease;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      cursor: pointer;
+    }
+
+    .tnum {
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1;
+    }
+
+    /* =====================================================================
+       STICKY FIGMA/APPLE TOOLBAR
+       ===================================================================== */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: color-mix(in srgb, var(--board-surface) 90%, transparent);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--board-border);
+    }
+
+    .toolbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 20px;
+    }
+
+    .toolbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .toolbar-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--board-text);
+    }
+
+    .toolbar-meta {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--board-text-3);
+    }
+
+    .toolbar-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .control-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .control-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--board-text-3);
+      margin-right: 2px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      align-items: center;
+      background: var(--board-subtle);
+      border: 1px solid var(--board-border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      padding: 6px 11px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--board-text-2);
+      transition: background-color 140ms ease, color 140ms ease;
+      white-space: nowrap;
+    }
+
+    .seg-btn:hover {
+      color: var(--board-text);
+    }
+
+    .seg-btn[aria-pressed="true"] {
+      background: var(--board-pill-active);
+      color: var(--board-pill-active-text);
+    }
+
+    .seg-btn:focus-visible,
+    .chip-btn:focus-visible,
+    .bar-col:focus-visible {
+      outline: 2px solid var(--board-text);
+      outline-offset: 2px;
+    }
+
+    /* =====================================================================
+       MAIN CONTAINER & INTRO
+       ===================================================================== */
+    .board {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 44px;
+    }
+
+    .board-intro {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--board-border);
+    }
+
+    .board-intro h1 {
+      font-size: clamp(22px, 2.4vw, 28px);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+      margin-bottom: 6px;
+    }
+
+    .board-intro p {
+      font-size: 14px;
+      color: var(--board-text-2);
+      max-width: 72ch;
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: var(--board-surface);
+      border: 1px solid var(--board-border);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--board-text-2);
+    }
+
+    .live-pill strong {
+      color: var(--board-text);
+    }
+
+    /* =====================================================================
+       TERRITORY SECTION & SWATCHES
+       ===================================================================== */
+    .territory-section {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .territory-section.is-hidden {
+      display: none;
+    }
+
+    .territory-card {
+      background: var(--board-surface);
+      border: 1px solid var(--board-border);
+      border-radius: 18px;
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .territory-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .territory-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .territory-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--brand-soft);
+      color: var(--brand);
+      border: 1px solid var(--brand-border);
+    }
+
+    .territory-head h2 {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--board-text);
+    }
+
+    .territory-desc {
+      font-size: 13.5px;
+      color: var(--board-text-2);
+      max-width: 74ch;
+    }
+
+    .swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+    }
+
+    .swatch {
+      background: var(--board-subtle);
+      border: 1px solid var(--board-border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .swatch-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      flex-shrink: 0;
+      border: 1px solid rgba(128, 128, 128, 0.28);
+    }
+
+    .swatch-info {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .swatch-token {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--board-text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .swatch-meta {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--board-text-2);
+      white-space: nowrap;
+    }
+
+    .wcag-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-size: 10px;
+      font-weight: 700;
+      background: var(--board-surface);
+      border: 1px solid var(--board-border);
+      color: var(--board-text);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* =====================================================================
+       3-SCREEN STORYBOARD ROW (360px FIDELITY FRAMES)
+       ===================================================================== */
+    .frames-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(360px, 360px));
+      justify-content: space-between;
+      gap: 24px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+    }
+
+    @media (max-width: 1180px) {
+      .frames-row {
+        justify-content: start;
+      }
+    }
+
+    .frame-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 360px;
+      flex-shrink: 0;
+    }
+
+    .frame-caption {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--board-text-2);
+    }
+
+    .frame-caption span:last-child {
+      font-weight: 500;
+      color: var(--board-text-3);
+      font-size: 12px;
+    }
+
+    /* Mobile Device Shell */
+    .phone {
+      width: 360px;
+      min-height: 708px;
+      background: var(--canvas);
+      color: var(--text-primary);
+      border-radius: 28px;
+      border: 6px solid var(--phone-bezel);
+      box-shadow: var(--phone-shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      font-family: var(--font-active);
+      transition: background-color 180ms ease, color 180ms ease;
+    }
+
+    /* Minimal Status Bar */
+    .phone-status {
+      height: 24px;
+      padding: 6px 18px 0;
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    /* App Header (fiel ao layout real) */
+    .app-header {
+      height: 54px;
+      padding: 0 14px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .app-brand-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-lockup {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .brand-wordmark {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+      line-height: 1;
+    }
+
+    .rate-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .theme-icon-box {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+    }
+
+    .account-btn {
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 10px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--profit);
+    }
+
+    /* Phone Body */
+    .phone-body {
+      flex: 1;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Card Surface (máx 2 níveis: canvas + surface) */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-row-between {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .section-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+    }
+
+    /* Hero Profit Display */
+    .hero-profit {
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.08;
+      color: var(--profit);
+    }
+
+    .hero-subline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+
+    .metric-pair {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .metric-label {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .metric-value {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .metric-value.is-cost {
+      color: var(--cost);
+    }
+
+    .metric-value.is-profit {
+      color: var(--profit);
+    }
+
+    .metric-value.is-loss {
+      color: var(--loss);
+    }
+
+    .badge-soft {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .badge-profit {
+      background: var(--profit-soft);
+      color: var(--profit);
+    }
+
+    .badge-cost {
+      background: var(--cost-soft);
+      color: var(--cost);
+    }
+
+    .badge-brand {
+      background: var(--brand-soft);
+      color: var(--brand);
+    }
+
+    .badge-neutral {
+      background: var(--subtle);
+      color: var(--text-secondary);
+    }
+
+    /* Quick Form Fields */
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .field-hint {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .input-box {
+      height: 46px;
+      padding: 0 12px;
+      border-radius: 12px;
+      background: var(--canvas);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .input-box.is-focused {
+      border-color: var(--action-primary);
+      box-shadow: 0 0 0 2px var(--action-soft);
+    }
+
+    .input-prefix {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .input-val {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+
+    .plus-mini {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .km-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .km-mini-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .km-mini-val {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    /* Primary CTA */
+    .btn-primary {
+      height: 48px;
+      width: 100%;
+      border-radius: 12px;
+      background: var(--action-primary);
+      color: var(--action-primary-text);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    /* Weekly Chart */
+    .kpi-big {
+      font-size: 25px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.1;
+      color: var(--text-primary);
+    }
+
+    .chart-stage {
+      position: relative;
+      height: 134px;
+      padding-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      align-items: end;
+      gap: 6px;
+    }
+
+    .goal-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 76px;
+      border-top: 1.5px dashed var(--border-strong);
+      pointer-events: none;
+    }
+
+    .goal-tag {
+      position: absolute;
+      right: 0;
+      top: -17px;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--surface);
+      padding: 0 4px;
+    }
+
+    .bar-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      height: 100%;
+      justify-content: flex-end;
+      padding: 2px 0;
+      border-radius: 8px;
+    }
+
+    .bar-col.is-selected {
+      background: var(--subtle);
+    }
+
+    .bar-track {
+      width: 100%;
+      flex: 1;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0 5px;
+    }
+
+    .bar-fill {
+      width: 100%;
+      max-width: 22px;
+      border-radius: 6px 6px 3px 3px;
+      transition: opacity 140ms ease, transform 140ms ease;
+    }
+
+    .bar-fill.hit {
+      background: var(--profit);
+    }
+
+    .bar-fill.miss {
+      background: var(--cost);
+    }
+
+    .bar-fill.empty {
+      background: var(--border);
+      height: 4px !important;
+      opacity: 0.7;
+    }
+
+    .bar-day {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .bar-col.is-selected .bar-day {
+      color: var(--text-primary);
+      font-weight: 700;
+    }
+
+    .day-detail-box {
+      background: var(--canvas);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .day-detail-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .day-detail-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    /* Progress bar (Estimativa) */
+    .progress-track {
+      height: 6px;
+      width: 100%;
+      border-radius: 999px;
+      background: var(--subtle);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--profit);
+    }
+
+    /* Onboarding Card */
+    .onboarding-card {
+      background: var(--surface);
+      border: 1.5px solid var(--brand-border);
+      border-radius: 16px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .step-dots {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .step-dot {
+      height: 4px;
+      width: 10px;
+      border-radius: 999px;
+      background: var(--border);
+    }
+
+    .step-dot.is-active {
+      width: 18px;
+      background: var(--brand);
+    }
+
+    .chips-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+
+    .chip-btn {
+      height: 40px;
+      border-radius: 10px;
+      background: var(--canvas);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+
+    .chip-btn.is-active {
+      background: var(--action-primary);
+      border-color: var(--action-primary);
+      color: var(--action-primary-text);
+    }
+
+    .cost-summary-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding: 10px;
+      border-radius: 12px;
+      background: var(--canvas);
+      border: 1px solid var(--border);
+    }
+
+    .cost-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .cost-line strong {
+      color: var(--text-primary);
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      height: 58px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      flex-shrink: 0;
+    }
+
+    .nav-item {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .nav-item.is-active {
+      color: var(--action-primary);
+    }
+
+    .nav-item.is-active::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 18px;
+      right: 18px;
+      height: 2.5px;
+      border-radius: 0 0 3px 3px;
+      background: var(--action-primary);
+    }
+
+    /* =====================================================================
+       TYPOGRAPHY SIDE-BY-SIDE COMPARISON SECTION (ONEST vs GEIST)
+       ===================================================================== */
+    .typo-section {
+      background: var(--board-surface);
+      border: 1px solid var(--board-border);
+      border-radius: 20px;
+      padding: 26px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .typo-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .typo-head h2 {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .typo-head p {
+      font-size: 13.5px;
+      color: var(--board-text-2);
+      max-width: 70ch;
+      margin-top: 4px;
+    }
+
+    .typo-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    @media (max-width: 860px) {
+      .typo-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .typo-col {
+      background: var(--canvas);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .typo-col.font-onest {
+      font-family: "Onest", system-ui, -apple-system, sans-serif;
+    }
+
+    .typo-col.font-geist {
+      font-family: "Geist", system-ui, -apple-system, sans-serif;
+    }
+
+    .typo-col-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .typo-font-name {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .typo-font-role {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .typo-specimen-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .specimen-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .specimen-box.is-full {
+      grid-column: 1 / -1;
+    }
+
+    .specimen-cap {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .history-table {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .history-row {
+      display: grid;
+      grid-template-columns: 54px 1fr 78px 94px;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+
+    .history-row:last-child {
+      border-bottom: none;
+    }
+
+    .history-date {
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .history-note {
+      color: var(--text-muted);
+      font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history-km {
+      text-align: right;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .history-net {
+      text-align: right;
+      font-weight: 700;
+    }
+
+    .history-net.pos {
+      color: var(--profit);
+    }
+
+    .history-net.neg {
+      color: var(--loss);
+    }
+  </style>
+</head>
+<body>
+  <!-- STICKY TOOLBAR -->
+  <header class="toolbar">
+    <div class="toolbar-inner">
+      <div class="toolbar-brand">
+        <span class="toolbar-title">Valô · Storyboard de Direção Visual</span>
+        <span class="toolbar-meta">Etapa 1/2 · 3 Territórios × 2 Fontes × Sol &amp; Noite</span>
+      </div>
+
+      <div class="toolbar-controls">
+        <div class="control-group">
+          <span class="control-label">Tema</span>
+          <div class="segmented" role="group" aria-label="Alternar tema">
+            <button type="button" class="seg-btn" data-set-theme="sol" aria-pressed="true">Sol (Claro)</button>
+            <button type="button" class="seg-btn" data-set-theme="noite" aria-pressed="false">Noite (Escuro)</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">Tipografia</span>
+          <div class="segmented" role="group" aria-label="Alternar tipografia">
+            <button type="button" class="seg-btn" data-set-font="onest" aria-pressed="true">Onest</button>
+            <button type="button" class="seg-btn" data-set-font="geist" aria-pressed="false">Geist</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">Território</span>
+          <div class="segmented" role="group" aria-label="Filtrar território">
+            <button type="button" class="seg-btn" data-set-filter="all" aria-pressed="true">Todos</button>
+            <button type="button" class="seg-btn" data-set-filter="t1" aria-pressed="false">1. Tinta &amp; Sinal</button>
+            <button type="button" class="seg-btn" data-set-filter="t2" aria-pressed="false">2. Cobalto Preciso</button>
+            <button type="button" class="seg-btn" data-set-filter="t3" aria-pressed="false">3. Petróleo &amp; Concreto</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="board">
+    <section class="board-intro">
+      <div>
+        <h1>Marca separada da semântica financeira — sem "verde em tudo"</h1>
+        <p>
+          Cada território mantém o verde reservado exclusivamente para <strong>lucro positivo e meta batida</strong>,
+          enquanto o símbolo <strong>Valô</strong> (corte geométrico em V), ações principais, navegação ativa e onboarding
+          assumem a voz visual da marca em frames fiéis de <strong>360px</strong>.
+        </p>
+      </div>
+      <div class="live-pill">
+        <span>Visualizando:</span>
+        <strong id="live-status">Sol (Claro) · Onest</strong>
+      </div>
+    </section>
+
+    <!-- TERRITORIES MOUNT POINT -->
+    <div id="territories-root" style="display:flex;flex-direction:column;gap:44px;"></div>
+
+    <!-- SIDE-BY-SIDE TYPOGRAPHY COMPARISON -->
+    <section class="typo-section territory-t1" id="typo-comparison" aria-label="Comparação tipográfica Onest versus Geist">
+      <div class="typo-head">
+        <div>
+          <h2>Comparação Tipográfica Lado a Lado — Onest vs. Geist</h2>
+          <p>
+            Ambas as colunas renderizam o mesmo conjunto de componentes com <code class="tnum">tabular-nums</code> ativo,
+            independentemente do seletor global no topo, para comparar ritmo óptico, peso dos dígitos e alinhamento em coluna.
+          </p>
+        </div>
+        <span class="badge-soft badge-neutral">Mesma escala · Acompanha Sol &amp; Noite</span>
+      </div>
+
+      <div class="typo-grid" id="typo-grid-root"></div>
+    </section>
+  </main>
+
+  <script>
+    /* =====================================================================
+       DATA DEFINITIONS — TOKENS, WCAG VERIFIED RATIOS & WEEKLY DATA
+       ===================================================================== */
+    const TERRITORIES = [
+      {
+        id: 't1',
+        cls: 'territory-t1',
+        badge: 'Território 1',
+        name: 'Tinta & Sinal',
+        desc: 'UI monocromática de altíssimo contraste (estilo Apple) para dar silêncio absoluto aos dados, com selo proprietário Laranja-Sinal exclusivo no símbolo Valô e no guia de onboarding.',
+        swatches: {
+          sol: [
+            { token: '--brand', hex: '#CC4414', wcag: 'AA 4.8:1' },
+            { token: '--action-primary', hex: '#141619', wcag: 'AAA 18.1:1' },
+            { token: '--canvas', hex: '#F3F3F1', wcag: 'Base' },
+            { token: '--surface', hex: '#FFFFFF', wcag: 'Card' },
+            { token: '--profit', hex: '#0F7A42', wcag: 'AA 5.4:1' },
+            { token: '--cost', hex: '#8F5A00', wcag: 'AA 5.8:1' },
+            { token: '--loss', hex: '#C4252D', wcag: 'AA 5.8:1' },
+          ],
+          noite: [
+            { token: '--brand', hex: '#F06A3A', wcag: 'AA 5.6:1' },
+            { token: '--action-primary', hex: '#F2F4F7', wcag: 'AAA 16.9:1' },
+            { token: '--canvas', hex: '#0F1113', wcag: 'Base' },
+            { token: '--surface', hex: '#181B1F', wcag: 'Card' },
+            { token: '--profit', hex: '#38C982', wcag: 'AAA 8.1:1' },
+            { token: '--cost', hex: '#E5B54F', wcag: 'AAA 9.1:1' },
+            { token: '--loss', hex: '#F26B6B', wcag: 'AA 5.8:1' },
+          ],
+        },
+      },
+      {
+        id: 't2',
+        cls: 'territory-t2',
+        badge: 'Território 2',
+        name: 'Cobalto Preciso',
+        desc: 'Azul-Cobalto técnico assume marca, CTA principal, aba ativa e seleção de chips — 100% distante de verde, âmbar e vermelho no espectro, com leitura imediata ao ar livre.',
+        swatches: {
+          sol: [
+            { token: '--brand', hex: '#1D4ED8', wcag: 'AA 6.7:1' },
+            { token: '--action-primary', hex: '#1D4ED8', wcag: 'AA 6.7:1' },
+            { token: '--canvas', hex: '#F5F6F8', wcag: 'Base' },
+            { token: '--surface', hex: '#FFFFFF', wcag: 'Card' },
+            { token: '--profit', hex: '#0F7A42', wcag: 'AA 5.4:1' },
+            { token: '--cost', hex: '#9A5506', wcag: 'AA 6.0:1' },
+            { token: '--loss', hex: '#C4252D', wcag: 'AA 5.8:1' },
+          ],
+          noite: [
+            { token: '--brand', hex: '#5C8EF2', wcag: 'AA 5.4:1' },
+            { token: '--action-primary', hex: '#5C8EF2', wcag: 'AA 5.8:1' },
+            { token: '--canvas', hex: '#111215', wcag: 'Base' },
+            { token: '--surface', hex: '#1A1C21', wcag: 'Card' },
+            { token: '--profit', hex: '#38C982', wcag: 'AAA 8.0:1' },
+            { token: '--cost', hex: '#F0B429', wcag: 'AAA 9.1:1' },
+            { token: '--loss', hex: '#F26B6B', wcag: 'AA 5.8:1' },
+          ],
+        },
+      },
+      {
+        id: 't3',
+        cls: 'territory-t3',
+        badge: 'Território 3',
+        name: 'Petróleo & Concreto',
+        desc: 'Azul-Petróleo mineral sobre neutros de concreto quente — assinatura brasileira autoral que foge do azul-banco e do verde-fintech, com contraste AAA no CTA e verde floresta bem separado para lucro.',
+        swatches: {
+          sol: [
+            { token: '--brand', hex: '#0E5A6D', wcag: 'AAA 7.8:1' },
+            { token: '--action-primary', hex: '#0E5A6D', wcag: 'AAA 7.8:1' },
+            { token: '--canvas', hex: '#F4F4F0', wcag: 'Base' },
+            { token: '--surface', hex: '#FFFFFF', wcag: 'Card' },
+            { token: '--profit', hex: '#167A40', wcag: 'AA 5.4:1' },
+            { token: '--cost', hex: '#9C5608', wcag: 'AA 5.6:1' },
+            { token: '--loss', hex: '#C0262D', wcag: 'AA 5.9:1' },
+          ],
+          noite: [
+            { token: '--brand', hex: '#4FB5C6', wcag: 'AA 7.0:1' },
+            { token: '--action-primary', hex: '#4FB5C6', wcag: 'AAA 7.4:1' },
+            { token: '--canvas', hex: '#111414', wcag: 'Base' },
+            { token: '--surface', hex: '#1A1F1F', wcag: 'Card' },
+            { token: '--profit', hex: '#42CF84', wcag: 'AAA 8.3:1' },
+            { token: '--cost', hex: '#ECB33C', wcag: 'AAA 8.8:1' },
+            { token: '--loss', hex: '#F06A6A', wcag: 'AA 5.5:1' },
+          ],
+        },
+      },
+    ];
+
+    /* Weekly data — sums to R$ 1.173,52 gross */
+    const WEEK_DAYS = [
+      { key: 'seg', short: 'Seg', label: 'Seg, 23/11', km: '131,5 km', rate: 'R$ 2,05/km', gross: 269.19, net: '+R$ 228,03', hit: true, pct: 86 },
+      { key: 'ter', short: 'Ter', label: 'Ter, 24/11', km: '120,0 km', rate: 'R$ 1,82/km', gross: 218.40, net: '+R$ 181,20', hit: true, pct: 70 },
+      { key: 'qua', short: 'Qua', label: 'Qua, 25/11', km: '103,0 km', rate: 'R$ 1,50/km', gross: 154.80, net: '+R$ 122,87', hit: false, pct: 49 },
+      { key: 'qui', short: 'Qui', label: 'Qui, 26/11', km: '118,0 km', rate: 'R$ 2,00/km', gross: 236.50, net: '+R$ 199,92', hit: true, pct: 76 },
+      { key: 'sex', short: 'Sex', label: 'Sex, 27/11', km: '148,0 km', rate: 'R$ 1,99/km', gross: 294.63, net: '+R$ 248,75', hit: true, pct: 95 },
+      { key: 'sab', short: 'Sáb', label: 'Sáb, 28/11', km: '0 km', rate: 'Folga', gross: 0, net: 'Sem lançamento', hit: null, pct: 0 },
+      { key: 'dom', short: 'Dom', label: 'Dom, 29/11', km: '0 km', rate: 'Folga', gross: 0, net: 'Sem lançamento', hit: null, pct: 0 },
+    ];
+
+    const CHIPS = ['25', '30', '35', '40', 'Outro'];
+
+    /* =====================================================================
+       SVG PRIMITIVES (Valô Mark + Clean Utilitarian Icons)
+       ===================================================================== */
+    function valoMarkSvg(size = 28) {
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <rect width="28" height="28" rx="8" fill="var(--brand)" />
+          <path d="M7.0 8.5H10.4L13.2 14.7L11.5 18.5L7.0 8.5Z" fill="var(--brand-on)" />
+          <path d="M17.6 8.5H21.0L15.6 20.5H12.2L17.6 8.5Z" fill="var(--brand-on)" />
+        </svg>
+      `;
+    }
+
+    const ICONS = {
+      sun: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`,
+      moon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`,
+      user: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>`,
+      lancar: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>`,
+      painel: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg>`,
+      historico: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>`,
+      custos: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>`,
+      arrow: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>`,
+    };
+
+    function phoneHeaderHtml(theme) {
+      return `
+        <div class="phone-status">
+          <span class="tnum">21:42</span>
+          <span class="tnum">5G · 84%</span>
+        </div>
+        <div class="app-header">
+          <div class="app-brand-group">
+            <div class="brand-lockup">
+              ${valoMarkSvg(28)}
+              <span class="brand-wordmark">Valô</span>
+            </div>
+            <span class="rate-pill tnum">R$ 0,31/km</span>
+          </div>
+          <div class="header-actions">
+            <span class="theme-icon-box" aria-hidden="true">${theme === 'noite' ? ICONS.sun : ICONS.moon}</span>
+            <span class="account-btn">
+              ${ICONS.user}
+              <span>Conta</span>
+              <span class="status-dot" aria-hidden="true"></span>
+            </span>
+          </div>
+        </div>
+      `;
+    }
+
+    function bottomNavHtml(active) {
+      const items = [
+        { id: 'lancar', label: 'Lançar', icon: ICONS.lancar },
+        { id: 'painel', label: 'Painel', icon: ICONS.painel },
+        { id: 'historico', label: 'Histórico', icon: ICONS.historico },
+        { id: 'custos', label: 'Custos', icon: ICONS.custos },
+      ];
+      return `
+        <div class="bottom-nav" role="navigation" aria-label="Navegação simulada">
+          ${items.map((item) => `
+            <div class="nav-item ${item.id === active ? 'is-active' : ''}">
+              ${item.icon}
+              <span>${item.label}</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderScreenLancar(theme) {
+      return `
+        <div class="frame-col">
+          <div class="frame-caption">
+            <span>1. Tela Lançar · Fechamento do dia</span>
+            <span>360px</span>
+          </div>
+          <div class="phone">
+            ${phoneHeaderHtml(theme)}
+            <div class="phone-body">
+              <!-- Card Protagonista de Lucro -->
+              <div class="card">
+                <div class="card-row-between">
+                  <span class="section-label">Lucro líquido de hoje</span>
+                  <span class="badge-soft badge-neutral tnum">R$ 2,05/km bruto</span>
+                </div>
+                <div class="hero-profit tnum">+R$ 228,03</div>
+                <div class="hero-subline">
+                  <div class="metric-pair">
+                    <span class="metric-label">Ganho bruto</span>
+                    <span class="metric-value tnum">R$ 269,19</span>
+                  </div>
+                  <div class="metric-pair">
+                    <span class="metric-label">Custos (131,5 km)</span>
+                    <span class="metric-value is-cost tnum">-R$ 41,16</span>
+                  </div>
+                  <div class="metric-pair" style="text-align:right;">
+                    <span class="metric-label">Margem</span>
+                    <span class="metric-value is-profit tnum">84,7%</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Formulário Rápido ≤10s -->
+              <div class="card">
+                <div class="card-row-between">
+                  <span class="section-title">Fechar o dia</span>
+                  <span class="field-hint tnum">Seg, 23/11</span>
+                </div>
+
+                <div class="field">
+                  <div class="field-top">
+                    <span>Ganhos nos apps</span>
+                    <span class="field-hint">Some com + (ex: =145+124,19)</span>
+                  </div>
+                  <div class="input-box is-focused">
+                    <div style="display:flex;align-items:center;gap:6px;">
+                      <span class="input-prefix">R$</span>
+                      <span class="input-val tnum">269,19</span>
+                    </div>
+                    <span class="plus-mini" aria-hidden="true">+</span>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <div class="field-top">
+                    <span>KM rodado</span>
+                    <span class="field-hint tnum">131,5 km no turno</span>
+                  </div>
+                  <div class="km-row">
+                    <div class="input-box" style="height:44px;">
+                      <div style="display:flex;flex-direction:column;">
+                        <span class="km-mini-label">KM inicial</span>
+                        <span class="km-mini-val tnum">42.180,0</span>
+                      </div>
+                    </div>
+                    <div class="input-box" style="height:44px;">
+                      <div style="display:flex;flex-direction:column;">
+                        <span class="km-mini-label">KM final</span>
+                        <span class="km-mini-val tnum">42.311,5</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <button type="button" class="btn-primary">Salvar dia</button>
+              </div>
+            </div>
+            ${bottomNavHtml('lancar')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderScreenPainel(territoryId, theme) {
+      const selected = WEEK_DAYS[0];
+      return `
+        <div class="frame-col">
+          <div class="frame-caption">
+            <span>2. Tela Painel · Estimativa &amp; Semana</span>
+            <span>360px</span>
+          </div>
+          <div class="phone">
+            ${phoneHeaderHtml(theme)}
+            <div class="phone-body">
+              <!-- Estimativa do Mês -->
+              <div class="card">
+                <div class="card-row-between">
+                  <span class="section-title">Estimativa do mês</span>
+                  <span class="badge-soft badge-neutral tnum">Meta R$ 200/dia</span>
+                </div>
+
+                <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;">
+                  <div>
+                    <div class="metric-label">Projeção líquida</div>
+                    <div class="kpi-big tnum" style="color:var(--profit);margin-top:2px;">R$ 4.340,00</div>
+                  </div>
+                  <div style="text-align:right;">
+                    <div class="metric-label">Restam</div>
+                    <div class="metric-value tnum">14 dias úteis</div>
+                  </div>
+                </div>
+
+                <div class="progress-track">
+                  <div class="progress-fill" style="width:64%;"></div>
+                </div>
+                <div class="card-row-between" style="font-size:11.5px;color:var(--text-muted);">
+                  <span class="tnum">Já feito: R$ 1.540,00</span>
+                  <span class="tnum">Faltam R$ 2.800,00</span>
+                </div>
+              </div>
+
+              <!-- Faturamento na Semana -->
+              <div class="card" data-chart-territory="${territoryId}">
+                <div class="card-row-between">
+                  <div>
+                    <span class="section-label">Faturamento na semana</span>
+                    <div class="kpi-big tnum" style="margin-top:2px;">R$ 1.173,52</div>
+                  </div>
+                  <span class="badge-soft badge-profit tnum">4/5 na meta</span>
+                </div>
+
+                <div class="chart-stage">
+                  <div class="goal-line"><span class="goal-tag tnum">Meta R$ 200</span></div>
+                  ${WEEK_DAYS.map((d, idx) => `
+                    <button
+                      type="button"
+                      class="bar-col ${idx === 0 ? 'is-selected' : ''}"
+                      data-day-index="${idx}"
+                      aria-label="${d.label}: ${d.net}"
+                    >
+                      <div class="bar-track">
+                        <div
+                          class="bar-fill ${d.hit === true ? 'hit' : d.hit === false ? 'miss' : 'empty'}"
+                          style="height:${d.pct}%;"
+                        ></div>
+                      </div>
+                      <span class="bar-day">${d.short}</span>
+                    </button>
+                  `).join('')}
+                </div>
+
+                <div class="day-detail-box" data-day-detail="${territoryId}">
+                  <div class="day-detail-top">
+                    <span class="tnum">${selected.label}</span>
+                    <span class="badge-soft badge-profit">Meta batida</span>
+                  </div>
+                  <div class="day-detail-bottom">
+                    <span class="tnum">${selected.km} · ${selected.rate}</span>
+                    <strong class="tnum" style="color:var(--profit);">${selected.net}</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+            ${bottomNavHtml('painel')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderScreenCustosOnboarding(territoryId, theme) {
+      return `
+        <div class="frame-col">
+          <div class="frame-caption">
+            <span>3. Tela Custos + Guia de Onboarding</span>
+            <span>360px</span>
+          </div>
+          <div class="phone">
+            ${phoneHeaderHtml(theme)}
+            <div class="phone-body">
+              <!-- Card Consumo da Moto -->
+              <div class="card">
+                <div class="card-row-between">
+                  <span class="section-title">Consumo da moto</span>
+                  <span class="badge-soft badge-neutral tnum">R$ 0,31/km total</span>
+                </div>
+
+                <div class="cost-summary-strip">
+                  <div class="metric-pair">
+                    <span class="metric-label">Consumo</span>
+                    <span class="metric-value tnum" data-consumo-label="${territoryId}">35 km/L</span>
+                  </div>
+                  <div class="metric-pair">
+                    <span class="metric-label">Gasolina</span>
+                    <span class="metric-value tnum">R$ 6,30/L</span>
+                  </div>
+                  <div class="metric-pair">
+                    <span class="metric-label">Combustível</span>
+                    <span class="metric-value is-cost tnum" data-fuel-rate="${territoryId}">R$ 0,18/km</span>
+                  </div>
+                </div>
+
+                <div class="cost-line">
+                  <span>Desgaste diluído (óleo, pneu, relação)</span>
+                  <strong class="tnum">R$ 0,13/km</strong>
+                </div>
+              </div>
+
+              <!-- Card Onboarding Passo 1/6 -->
+              <div class="onboarding-card" data-onboarding="${territoryId}">
+                <div class="card-row-between">
+                  <span class="badge-soft badge-brand">Passo 1/6 · Consumo da moto</span>
+                  <div class="step-dots" aria-hidden="true">
+                    <span class="step-dot is-active"></span>
+                    <span class="step-dot"></span>
+                    <span class="step-dot"></span>
+                    <span class="step-dot"></span>
+                    <span class="step-dot"></span>
+                    <span class="step-dot"></span>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="section-title" style="margin-bottom:4px;">Quantos km sua moto faz por litro?</div>
+                  <p style="font-size:12.5px;color:var(--text-secondary);line-height:1.4;">
+                    Usamos esse número para descontar o combustível automaticamente em cada fechamento.
+                  </p>
+                </div>
+
+                <div class="chips-row" role="group" aria-label="Opções de consumo em km por litro">
+                  ${CHIPS.map((chip) => `
+                    <button
+                      type="button"
+                      class="chip-btn tnum ${chip === '35' ? 'is-active' : ''}"
+                      data-chip="${chip}"
+                      aria-pressed="${chip === '35' ? 'true' : 'false'}"
+                    >${chip}</button>
+                  `).join('')}
+                </div>
+
+                <button type="button" class="btn-primary">
+                  <span>Próximo</span>
+                  ${ICONS.arrow}
+                </button>
+              </div>
+            </div>
+            ${bottomNavHtml('custos')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSwatchesHtml(territory, theme) {
+      return territory.swatches[theme].map((s) => `
+        <div class="swatch">
+          <span class="swatch-dot" style="background:${s.hex};"></span>
+          <div class="swatch-info">
+            <span class="swatch-token">${s.token}</span>
+            <div class="swatch-meta">
+              <span class="tnum">${s.hex}</span>
+              <span class="wcag-badge tnum">${s.wcag}</span>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderTerritories() {
+      const theme = document.documentElement.dataset.theme;
+      const filter = document.documentElement.dataset.filter;
+      const root = document.getElementById('territories-root');
+
+      root.innerHTML = TERRITORIES.map((t) => {
+        const hidden = filter !== 'all' && filter !== t.id ? 'is-hidden' : '';
+        return `
+          <section class="territory-section ${t.cls} ${hidden}" data-territory="${t.id}">
+            <div class="territory-card">
+              <div class="territory-head">
+                <div>
+                  <div class="territory-title-row">
+                    <span class="territory-tag">${t.badge}</span>
+                    <h2>${t.name}</h2>
+                  </div>
+                  <p class="territory-desc">${t.desc}</p>
+                </div>
+                <span class="badge-soft badge-neutral">Tokens · ${theme === 'sol' ? 'Sol (Claro)' : 'Noite (Escuro)'}</span>
+              </div>
+
+              <div class="swatch-grid">
+                ${renderSwatchesHtml(t, theme)}
+              </div>
+            </div>
+
+            <div class="frames-row">
+              ${renderScreenLancar(theme)}
+              ${renderScreenPainel(t.id, theme)}
+              ${renderScreenCustosOnboarding(t.id, theme)}
+            </div>
+          </section>
+        `;
+      }).join('');
+
+      bindFrameInteractions();
+    }
+
+    /* =====================================================================
+       SIDE-BY-SIDE TYPOGRAPHY COMPARISON RENDERER (ONEST vs GEIST)
+       ===================================================================== */
+    function renderTypographyComparison() {
+      const fonts = [
+        {
+          id: 'onest',
+          cls: 'font-onest',
+          name: 'Onest',
+          role: 'Geométrica humanista · Clareza acessível (iFood + Apple)',
+        },
+        {
+          id: 'geist',
+          cls: 'font-geist',
+          name: 'Geist',
+          role: 'Neogrotesca suíça · Precisão instrumental (Apple SF Pro)',
+        },
+      ];
+
+      const historyRows = [
+        { date: '23/11', note: 'Turno normal · iFood + 99', km: '131,5 km', net: '+R$ 228,03', pos: true },
+        { date: '22/11', note: 'Chuva à noite · 14 entregas', km: '98,0 km', net: '+R$ 184,50', pos: true },
+        { date: '21/11', note: 'Meio período · manhã', km: '64,2 km', net: '+R$ 92,10', pos: true },
+        { date: '20/11', note: 'Troca de pneu + óleo', km: '41,8 km', net: '-R$ 18,40', pos: false },
+      ];
+
+      document.getElementById('typo-grid-root').innerHTML = fonts.map((f) => `
+        <div class="typo-col ${f.cls}">
+          <div class="typo-col-header">
+            <div>
+              <div class="typo-font-name">${f.name}</div>
+              <div class="typo-font-role">${f.role}</div>
+            </div>
+            <span class="badge-soft badge-neutral tnum">400–800 · tnum</span>
+          </div>
+
+          <div class="typo-specimen-grid">
+            <div class="specimen-box">
+              <span class="specimen-cap">Wordmark + Taxa fixa</span>
+              <div style="display:flex;align-items:center;gap:8px;margin-top:4px;">
+                ${valoMarkSvg(26)}
+                <span class="brand-wordmark" style="font-size:19px;">Valô</span>
+                <span class="rate-pill tnum">R$ 0,31/km</span>
+              </div>
+            </div>
+
+            <div class="specimen-box">
+              <span class="specimen-cap">KPI Semanal</span>
+              <div class="kpi-big tnum" style="margin-top:2px;">R$ 1.173,52</div>
+            </div>
+
+            <div class="specimen-box">
+              <span class="specimen-cap">Lucro protagonista</span>
+              <div class="hero-profit tnum" style="font-size:29px;margin-top:2px;">+R$ 228,03</div>
+            </div>
+
+            <div class="specimen-box">
+              <span class="specimen-cap">Título de seção + Input</span>
+              <div class="section-title" style="margin-bottom:4px;">Fechamento do dia</div>
+              <div class="input-box" style="height:40px;">
+                <span class="input-prefix">R$</span>
+                <span class="input-val tnum" style="font-size:16px;flex:1;">=145+124,19</span>
+                <span class="tnum" style="font-size:12px;color:var(--text-muted);font-weight:600;">269,19</span>
+              </div>
+            </div>
+
+            <div class="specimen-box is-full">
+              <span class="specimen-cap">Histórico · Alinhamento tabular (DD/MM · KM · Líquido)</span>
+              <div class="history-table">
+                ${historyRows.map((r) => `
+                  <div class="history-row">
+                    <span class="history-date tnum">${r.date}</span>
+                    <span class="history-note">${r.note}</span>
+                    <span class="history-km tnum">${r.km}</span>
+                    <span class="history-net tnum ${r.pos ? 'pos' : 'neg'}">${r.net}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    /* =====================================================================
+       MICRO-INTERACTIONS INSIDE FRAMES (BARS & CHIPS)
+       ===================================================================== */
+    function bindFrameInteractions() {
+      // Weekly bar selection
+      document.querySelectorAll('[data-chart-territory]').forEach((card) => {
+        const tid = card.getAttribute('data-chart-territory');
+        const detail = card.querySelector(`[data-day-detail="${tid}"]`);
+        card.querySelectorAll('.bar-col').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-day-index'));
+            const d = WEEK_DAYS[idx];
+            card.querySelectorAll('.bar-col').forEach((b) => b.classList.remove('is-selected'));
+            btn.classList.add('is-selected');
+
+            const badgeCls = d.hit === true ? 'badge-profit' : d.hit === false ? 'badge-cost' : 'badge-neutral';
+            const badgeText = d.hit === true ? 'Meta batida' : d.hit === false ? 'Abaixo da meta' : 'Sem lançamento';
+            const netColor = d.hit === true ? 'var(--profit)' : d.hit === false ? 'var(--cost)' : 'var(--text-muted)';
+
+            detail.innerHTML = `
+              <div class="day-detail-top">
+                <span class="tnum">${d.label}</span>
+                <span class="badge-soft ${badgeCls}">${badgeText}</span>
+              </div>
+              <div class="day-detail-bottom">
+                <span class="tnum">${d.km} · ${d.rate}</span>
+                <strong class="tnum" style="color:${netColor};">${d.net}</strong>
+              </div>
+            `;
+          });
+        });
+      });
+
+      // Onboarding consumption chips
+      document.querySelectorAll('[data-onboarding]').forEach((card) => {
+        const tid = card.getAttribute('data-onboarding');
+        const consumoEl = document.querySelector(`[data-consumo-label="${tid}"]`);
+        const fuelEl = document.querySelector(`[data-fuel-rate="${tid}"]`);
+
+        card.querySelectorAll('.chip-btn').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            card.querySelectorAll('.chip-btn').forEach((c) => {
+              c.classList.remove('is-active');
+              c.setAttribute('aria-pressed', 'false');
+            });
+            chip.classList.add('is-active');
+            chip.setAttribute('aria-pressed', 'true');
+
+            const val = chip.getAttribute('data-chip');
+            const num = Number(val);
+            if (!Number.isNaN(num) && num > 0 && consumoEl && fuelEl) {
+              consumoEl.textContent = `${num} km/L`;
+              const perKm = (6.3 / num).toFixed(2).replace('.', ',');
+              fuelEl.textContent = `R$ ${perKm}/km`;
+            } else if (consumoEl && fuelEl) {
+              consumoEl.textContent = 'Personalizado';
+              fuelEl.textContent = 'Ajustar km/L';
+            }
+          });
+        });
+      });
+    }
+
+    /* =====================================================================
+       TOOLBAR STATE SYNC
+       ===================================================================== */
+    function syncToolbarStatus() {
+      const theme = document.documentElement.dataset.theme;
+      const font = document.documentElement.dataset.font;
+      const themeLabel = theme === 'sol' ? 'Sol (Claro)' : 'Noite (Escuro)';
+      const fontLabel = font === 'onest' ? 'Onest' : 'Geist';
+      document.getElementById('live-status').textContent = `${themeLabel} · ${fontLabel}`;
+
+      // Keep typography comparison anchored to active territory filter (or T1 when All)
+      const filter = document.documentElement.dataset.filter;
+      const typoSec = document.getElementById('typo-comparison');
+      typoSec.classList.remove('territory-t1', 'territory-t2', 'territory-t3');
+      typoSec.classList.add(filter === 't2' ? 'territory-t2' : filter === 't3' ? 'territory-t3' : 'territory-t1');
+    }
+
+    document.querySelectorAll('[data-set-theme]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const val = btn.getAttribute('data-set-theme');
+        document.documentElement.dataset.theme = val;
+        document.querySelectorAll('[data-set-theme]').forEach((b) =>
+          b.setAttribute('aria-pressed', String(b === btn))
+        );
+        renderTerritories();
+        syncToolbarStatus();
+      });
+    });
+
+    document.querySelectorAll('[data-set-font]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const val = btn.getAttribute('data-set-font');
+        document.documentElement.dataset.font = val;
+        document.querySelectorAll('[data-set-font]').forEach((b) =>
+          b.setAttribute('aria-pressed', String(b === btn))
+        );
+        syncToolbarStatus();
+      });
+    });
+
+    document.querySelectorAll('[data-set-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const val = btn.getAttribute('data-set-filter');
+        document.documentElement.dataset.filter = val;
+        document.querySelectorAll('[data-set-filter]').forEach((b) =>
+          b.setAttribute('aria-pressed', String(b === btn))
+        );
+        document.querySelectorAll('.territory-section').forEach((sec) => {
+          const match = val === 'all' || sec.getAttribute('data-territory') === val;
+          sec.classList.toggle('is-hidden', !match);
+        });
+        syncToolbarStatus();
+      });
+    });
+
+    // Initial render
+    renderTerritories();
+    renderTypographyComparison();
+    syncToolbarStatus();
+  </script>
+</body>
+</html>

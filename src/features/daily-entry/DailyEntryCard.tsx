@@ -156,7 +156,7 @@ export function DailyEntryCard({
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary/30 focus-visible:border-action-primary',
                 'transition-[border-color,box-shadow] duration-200',
                 highlightKmInherited
-                  ? 'border-profit ring-2 ring-profit/30'
+                  ? 'border-action-primary ring-2 ring-action-primary/25'
                   : 'border-border',
               ].join(' ')}
             />
@@ -164,7 +164,7 @@ export function DailyEntryCard({
               <button
                 type="button"
                 onClick={() => onKmStartChange(String(latestKmEnd))}
-                className="mt-1 min-h-[44px] w-full px-2.5 rounded-lg text-xs font-semibold text-profit hover:bg-profit/10 text-left tabular-nums transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
+                className="mt-1 min-h-[44px] w-full px-2.5 rounded-lg text-xs font-semibold text-primary underline decoration-border-strong underline-offset-2 hover:bg-subtle hover:decoration-primary text-left tabular-nums transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
               >
                 Usar último: {latestKmEnd.toLocaleString('pt-BR')} km
               </button>
@@ -237,7 +237,7 @@ export function DailyEntryCard({
                   <button
                     type="button"
                     onClick={onSetStartNow}
-                    className="min-h-[44px] min-w-[44px] -my-2 px-2 text-xs font-semibold text-profit hover:underline rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
+                    className="min-h-[44px] min-w-[44px] -my-2 px-2 text-xs font-semibold text-primary underline decoration-border-strong underline-offset-2 hover:decoration-primary rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
                   >
                     Agora
                   </button>
@@ -264,7 +264,7 @@ export function DailyEntryCard({
                   <button
                     type="button"
                     onClick={onSetEndNow}
-                    className="min-h-[44px] min-w-[44px] -my-2 px-2 text-xs font-semibold text-profit hover:underline rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
+                    className="min-h-[44px] min-w-[44px] -my-2 px-2 text-xs font-semibold text-primary underline decoration-border-strong underline-offset-2 hover:decoration-primary rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
                   >
                     Agora
                   </button>

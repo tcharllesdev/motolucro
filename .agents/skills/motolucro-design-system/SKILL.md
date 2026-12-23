@@ -31,9 +31,13 @@ O MotoLucro deve transmitir: **precisão de painel de moto + clareza de app fina
   - Destaque claro para o **Lucro Líquido** (peso e tamanho claramente superiores aos custos secundários).
 
 ### Cor & Semântica
-- **Positivo / Lucro / Ação Principal:** verde de alta legibilidade (evitar neon cansativo ou baixo contraste em texto sobre fundo claro).
-- **Custo / Atenção / Pendente local:** âmbar quente e sóbrio.
-- **Prejuízo / Erro / Destrutivo:** vermelho/rose claro e inequívoco.
+Referência oficial de tokens, tipografia (`Geist`) e logotipo: `docs/brand-guidelines.md`.
+
+- **Marca (`--brand` / Laranja-Sinal):** selo exclusivo para logotipo, ícone do app e destaques pontuais do onboarding. Nunca usar junto de valores financeiros nem em texto pequeno.
+- **Ação Principal & Seleção (`--action-primary`):** grafite (`#141619` no Sol) e giz (`#F2F4F7` na Noite) para botão principal, aba ativa, chip selecionado e foco.
+- **Lucro & Meta (`--profit`):** verde reservado **somente** para lucro líquido positivo e meta batida (nunca em CTA principal, aba ativa, ganho bruto ou status neutro de sync).
+- **Custo / Atenção / Pendente local (`--cost`):** âmbar quente e sóbrio.
+- **Prejuízo / Erro / Destrutivo (`--loss`):** vermelho claro e inequívoco.
 - **Nunca depender apenas de cor** para status (combinar com ícone, sinal `+/-` ou rótulo claro).
 
 ### Superfícies & Layout Mobile-First

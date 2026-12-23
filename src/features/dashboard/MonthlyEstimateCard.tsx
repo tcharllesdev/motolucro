@@ -64,17 +64,18 @@ export function MonthlyEstimateCard({
       ? Math.round(forecast.estimatedNetMarginRatio * 100)
       : null;
 
-  const paceOnTrack =
-    forecast.gapToTarget <= 0 ||
-    (forecast.requiredPerRemainingDay !== null &&
-      forecast.requiredPerRemainingDay <= forecast.dailyTarget);
+  const isTargetMet = forecast.gapToTarget <= 0;
+  const isOnPace =
+    !isTargetMet &&
+    forecast.requiredPerRemainingDay !== null &&
+    forecast.requiredPerRemainingDay <= forecast.dailyTarget;
 
   return (
     <Card padding="md" className="space-y-4">
       {/* Cabeçalho + chip editável da meta diária */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <TrendingUp className="w-4 h-4 text-profit shrink-0" aria-hidden="true" />
+          <TrendingUp className="w-4 h-4 text-secondary shrink-0" aria-hidden="true" />
           <h2 className="text-base font-bold text-primary leading-tight truncate">
             Estimativa do mês
           </h2>
@@ -126,7 +127,7 @@ export function MonthlyEstimateCard({
             <button
               type="submit"
               aria-label="Salvar meta diária"
-              className="min-h-[44px] px-3.5 rounded-xl bg-action-primary text-action-primary-text text-xs font-bold inline-flex items-center gap-1 hover:brightness-105 active:scale-[0.98] transition-[transform,filter] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
+              className="min-h-[44px] px-3.5 rounded-xl bg-action-primary text-action-primary-text text-xs font-bold inline-flex items-center gap-1 hover:bg-action-primary/85 active:bg-action-primary/75 active:scale-[0.98] transition-[background-color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
             >
               <Check className="w-4 h-4" aria-hidden="true" />
               <span>Salvar</span>
@@ -199,7 +200,7 @@ export function MonthlyEstimateCard({
       </div>
 
       {/* Hero: Projeção Bruta + Projeção de Lucro Líquido (no bolso) + Barra de Progresso */}
-      <div className="bg-subtle rounded-xl p-4 space-y-2.5">
+      <div className="bg-subtle/60 border border-border rounded-xl p-4 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-semibold text-secondary">
             {forecast.relation === 'past'
@@ -219,7 +220,15 @@ export function MonthlyEstimateCard({
         {forecast.projectedNet !== null ? (
           <p className="text-sm font-semibold tabular-nums leading-snug">
             <span className="text-secondary font-medium">No bolso (líquido): </span>
-            <span className={forecast.projectedNet >= 0 ? 'text-profit' : 'text-loss'}>
+            <span
+              className={
+                forecast.projectedNet > 0
+                  ? 'text-profit'
+                  : forecast.projectedNet < 0
+                    ? 'text-loss'
+                    : 'text-primary'
+              }
+            >
               {forecast.relation === 'past' ? '' : '~'}
               {formatBRL(forecast.projectedNet)}
             </span>
@@ -249,13 +258,17 @@ export function MonthlyEstimateCard({
           >
             {actualBarWidth > 0 && (
               <div
-                className="h-full bg-profit transition-[width] duration-200"
+                className={`h-full transition-[width] duration-200 ${
+                  isTargetMet ? 'bg-profit' : 'bg-action-primary'
+                }`}
                 style={{ width: `${actualBarWidth}%` }}
               />
             )}
             {remainingBarWidth > 0 && (
               <div
-                className="h-full bg-profit/30 transition-[width] duration-200"
+                className={`h-full transition-[width] duration-200 ${
+                  isTargetMet ? 'bg-profit/30' : 'bg-action-primary/25'
+                }`}
                 style={{ width: `${remainingBarWidth}%` }}
               />
             )}
@@ -288,7 +301,7 @@ export function MonthlyEstimateCard({
               Restam {forecast.remainingWorkdays}{' '}
               {forecast.remainingWorkdays === 1 ? 'dia útil' : 'dias úteis'}
             </span>
-            <span className="block text-base font-bold text-profit tabular-nums mt-0.5">
+            <span className="block text-base font-bold text-primary tabular-nums mt-0.5">
               +{formatBRL(forecast.remainingPotentialGross)}
             </span>
             <span className="block text-xs text-muted tabular-nums mt-0.5">
@@ -300,7 +313,11 @@ export function MonthlyEstimateCard({
             <span className="block text-xs font-medium text-secondary">Lucro líquido real</span>
             <span
               className={`block text-base font-bold tabular-nums mt-0.5 ${
-                forecast.actualNet >= 0 ? 'text-profit' : 'text-loss'
+                forecast.actualNet > 0
+                  ? 'text-profit'
+                  : forecast.actualNet < 0
+                    ? 'text-loss'
+                    : 'text-primary'
               }`}
             >
               {formatBRL(forecast.actualNet)}
@@ -316,9 +333,11 @@ export function MonthlyEstimateCard({
       <div
         className={[
           'rounded-xl border px-3.5 py-2.5 text-xs font-semibold leading-snug tabular-nums',
-          paceOnTrack
+          isTargetMet
             ? 'bg-profit/10 border-profit/25 text-profit'
-            : 'bg-cost/10 border-cost/30 text-cost',
+            : isOnPace
+              ? 'bg-subtle border-border text-primary'
+              : 'bg-cost/10 border-cost/30 text-cost',
         ].join(' ')}
       >
         {forecast.gapToTarget <= 0 ? (

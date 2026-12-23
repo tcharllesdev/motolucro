@@ -9,7 +9,7 @@ export default {
     extend: {
       fontFamily: {
         sans: [
-          '"Plus Jakarta Sans"',
+          '"Geist"',
           '-apple-system',
           'BlinkMacSystemFont',
           '"Segoe UI"',
@@ -28,6 +28,8 @@ export default {
         primary: 'rgb(var(--text-primary) / <alpha-value>)',
         secondary: 'rgb(var(--text-secondary) / <alpha-value>)',
         muted: 'rgb(var(--text-muted) / <alpha-value>)',
+        brand: 'rgb(var(--brand) / <alpha-value>)',
+        'brand-on': 'rgb(var(--brand-on) / <alpha-value>)',
         profit: 'rgb(var(--profit) / <alpha-value>)',
         'action-primary': 'rgb(var(--action-primary) / <alpha-value>)',
         'action-primary-text': 'rgb(var(--action-primary-text) / <alpha-value>)',

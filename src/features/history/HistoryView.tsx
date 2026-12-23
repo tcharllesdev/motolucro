@@ -50,7 +50,7 @@ export function HistoryView({
         {/* Filtro de mês persistente na sessão */}
         <div className="flex items-center justify-between gap-3 bg-surface border border-border px-4 py-2.5 rounded-2xl">
           <div className="flex items-center gap-2 shrink-0">
-            <Calendar className="w-4 h-4 text-profit" aria-hidden="true" />
+            <Calendar className="w-4 h-4 text-secondary" aria-hidden="true" />
             <label htmlFor="history-month-filter" className="text-sm font-semibold text-primary">
               Mês:
             </label>

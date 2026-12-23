@@ -1,6 +1,7 @@
-import { Bike, Moon, RefreshCw, Sun, User } from 'lucide-react';
+import { Moon, RefreshCw, Sun, User } from 'lucide-react';
 import { formatBRL } from '../../calculations';
 import { ResolvedTheme } from '../../hooks/useTheme';
+import { ValoLogo } from '../ui/ValoLogo';
 import { MAIN_NAV_ITEMS, MainTabType } from './BottomNav';
 import { SyncBanner } from './SyncBanner';
 
@@ -54,7 +55,7 @@ export function AppHeader({
   const statusDotClass = hasPendingLocalChanges
     ? 'bg-cost'
     : isLoggedIn
-      ? 'bg-profit'
+      ? 'bg-muted'
       : null;
 
   return (
@@ -64,17 +65,14 @@ export function AppHeader({
           <button
             type="button"
             onClick={() => onSelectTab('lancar')}
-            className="min-h-[44px] inline-flex items-center gap-1.5 sm:gap-2 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary shrink-0"
+            aria-label="Valô — Ir para Lançar"
+            className="min-h-[44px] inline-flex items-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary shrink-0"
           >
-            <div className="w-7 h-7 sm:w-8 sm:h-8 shrink-0 rounded-lg bg-profit/15 border border-profit/30 flex items-center justify-center text-profit">
-              <Bike className="w-4 h-4" aria-hidden="true" />
-            </div>
-            <span
-              translate="no"
-              className="font-extrabold text-[15px] sm:text-base tracking-tight text-primary shrink-0"
-            >
-              MotoLucro
-            </span>
+            <ValoLogo
+              variant="horizontal"
+              aria-hidden="true"
+              className="h-[26px] sm:h-7 w-auto shrink-0"
+            />
           </button>
 
           <button
@@ -83,7 +81,7 @@ export function AppHeader({
             aria-label={`Seu custo fixo é ${formatBRL(totalFixedCostPerKm)} por km. Abrir custos da moto`}
             className="min-h-[44px] inline-flex items-center px-0.5 sm:px-1 -mx-0.5 sm:-mx-1 group focus-visible:outline-none min-w-0"
           >
-            <span className="inline-flex items-center px-2 sm:px-2.5 py-1 rounded-full bg-subtle border border-border group-hover:border-border-strong group-focus-visible:ring-2 group-focus-visible:ring-action-primary text-xs font-semibold text-profit tabular-nums whitespace-nowrap transition-colors duration-150">
+            <span className="inline-flex items-center px-2 sm:px-2.5 py-1 rounded-full bg-subtle border border-border group-hover:border-border-strong group-focus-visible:ring-2 group-focus-visible:ring-action-primary text-xs font-semibold text-secondary tabular-nums whitespace-nowrap transition-colors duration-150">
               {formatBRL(totalFixedCostPerKm)}/km
             </span>
           </button>
@@ -108,7 +106,7 @@ export function AppHeader({
                   'transition-[background-color,color,border-color,box-shadow] duration-150',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary',
                   isActive
-                    ? 'bg-surface text-profit shadow-sm border border-border/80'
+                    ? 'bg-action-primary text-action-primary-text shadow-sm border border-transparent'
                     : 'text-secondary hover:text-primary hover:bg-surface/50 border border-transparent',
                 ].join(' ')}
               >

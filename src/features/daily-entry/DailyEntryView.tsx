@@ -70,7 +70,7 @@ export function DailyEntryView({
           <button
             type="button"
             onClick={onClearDemoData}
-            className="min-h-[44px] px-3 rounded-xl text-xs font-bold text-profit hover:bg-profit/10 shrink-0 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
+            className="min-h-[44px] px-3 rounded-xl bg-subtle border border-border hover:border-border-strong text-xs font-bold text-primary shrink-0 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
           >
             Começar zerado
           </button>

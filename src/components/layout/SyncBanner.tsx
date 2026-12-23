@@ -29,7 +29,7 @@ export function SyncBanner({ pendingCount, onSyncNow }: SyncBannerProps) {
         <button
           type="button"
           onClick={onSyncNow}
-          className="min-h-[44px] px-3.5 rounded-xl bg-cost text-white dark:text-[#0E0F11] text-xs font-bold inline-flex items-center gap-1.5 shrink-0 hover:brightness-105 active:scale-[0.98] transition-[transform,filter] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
+          className="min-h-[44px] px-3.5 rounded-xl bg-cost text-white dark:text-[#111315] text-xs font-bold inline-flex items-center gap-1.5 shrink-0 hover:brightness-105 active:scale-[0.98] transition-[transform,filter] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
         >
           <UploadCloud className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           <span>Subir agora</span>

@@ -85,7 +85,7 @@ export function TelegramLinkCard({
           <span
             className={`shrink-0 text-xs font-semibold px-2.5 py-1 rounded-full border ${
               telegramLink
-                ? 'bg-profit/15 border-profit/35 text-profit'
+                ? 'bg-subtle border-border-strong text-primary'
                 : 'bg-subtle border-border text-secondary'
             }`}
           >
@@ -124,12 +124,12 @@ export function TelegramLinkCard({
           <div className="bg-subtle border border-border p-3.5 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-0.5 min-w-0">
               <span className="text-xs text-secondary block">Conta vinculada</span>
-              <span className="text-sm font-bold text-profit block truncate">
+              <span className="text-sm font-bold text-primary block truncate">
                 {telegramLink.telegram_username
                   ? `@${telegramLink.telegram_username}`
                   : telegramLink.telegram_first_name || `ID ${telegramLink.telegram_user_id}`}
               </span>
-              <span className="text-xs text-muted block tabular-nums">
+              <span className="text-xs text-secondary block tabular-nums">
                 Conectado em {formatDateBR(telegramLink.linked_at.slice(0, 10))}
               </span>
             </div>
@@ -141,7 +141,7 @@ export function TelegramLinkCard({
                   type="button"
                   disabled={telegramLoading}
                   onClick={onConfirmDisconnect}
-                  className="min-h-[44px] px-3 rounded-lg bg-loss text-white dark:text-[#0E0F11] text-xs font-bold disabled:opacity-60 hover:brightness-110 transition-[filter] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
+                  className="min-h-[44px] px-3 rounded-lg bg-loss text-white dark:text-[#111315] text-xs font-bold disabled:opacity-60 hover:brightness-110 transition-[filter] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
                 >
                   {telegramLoading ? 'Saindo…' : 'Confirmar'}
                 </button>
@@ -184,7 +184,7 @@ export function TelegramLinkCard({
                     <div className="min-w-0">
                       <code
                         translate="no"
-                        className="text-xs font-mono font-semibold text-profit block truncate tabular-nums"
+                        className="text-xs font-mono font-semibold text-primary block truncate tabular-nums"
                       >
                         {item.cmd}
                       </code>
@@ -199,8 +199,8 @@ export function TelegramLinkCard({
                     >
                       {isCopied ? (
                         <>
-                          <Check className="w-4 h-4 text-profit" aria-hidden="true" />
-                          <span className="text-profit" aria-live="polite">
+                          <Check className="w-4 h-4 text-primary" aria-hidden="true" />
+                          <span className="text-primary font-bold" aria-live="polite">
                             Copiado!
                           </span>
                         </>
@@ -245,7 +245,7 @@ export function TelegramLinkCard({
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-surface border border-border rounded-xl p-3">
                   <code
                     translate="no"
-                    className="font-mono text-base font-bold text-profit tracking-wide select-all break-all tabular-nums"
+                    className="font-mono text-base font-bold text-primary tracking-wide select-all break-all tabular-nums"
                   >
                     /vincular {telegramCode}
                   </code>
@@ -258,8 +258,8 @@ export function TelegramLinkCard({
                   >
                     {telegramCopied ? (
                       <>
-                        <Check className="w-4 h-4 text-profit" aria-hidden="true" />
-                        <span className="text-profit" aria-live="polite">
+                        <Check className="w-4 h-4 text-primary" aria-hidden="true" />
+                        <span className="text-primary font-bold" aria-live="polite">
                           Copiado!
                         </span>
                       </>
@@ -284,7 +284,7 @@ export function TelegramLinkCard({
                     href={`https://t.me/${telegramBotUsername}?start=${encodeURIComponent(telegramCode)}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="min-h-[48px] px-4 rounded-xl bg-info text-white dark:text-[#0E0F11] font-bold text-sm inline-flex items-center justify-center gap-2 hover:brightness-105 transition-[filter] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
+                    className="min-h-[48px] px-4 rounded-xl bg-info text-white dark:text-[#111315] font-bold text-sm inline-flex items-center justify-center gap-2 hover:brightness-105 transition-[filter] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
                   >
                     <ExternalLink className="w-4 h-4" aria-hidden="true" />
                     <span>Abrir no Telegram</span>

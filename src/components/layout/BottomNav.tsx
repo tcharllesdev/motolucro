@@ -35,16 +35,16 @@ export function BottomNav({ activeTab, onSelectTab }: BottomNavProps) {
               aria-current={isActive ? 'page' : undefined}
               onClick={() => onSelectTab(id)}
               className={[
-                'relative min-h-[56px] flex flex-col items-center justify-center gap-1 py-2 text-xs font-semibold',
+                'relative min-h-[56px] flex flex-col items-center justify-center gap-1 py-2 text-xs',
                 'transition-colors duration-150',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-action-primary',
-                isActive ? 'text-profit' : 'text-secondary hover:text-primary',
+                isActive ? 'text-action-primary font-bold' : 'text-secondary hover:text-primary font-medium',
               ].join(' ')}
             >
               {isActive && (
                 <span
                   aria-hidden="true"
-                  className="absolute top-0 inset-x-4 h-0.5 rounded-full bg-profit"
+                  className="absolute top-0 inset-x-4 h-0.5 rounded-full bg-action-primary"
                 />
               )}
               <Icon className="w-5 h-5" aria-hidden="true" />

@@ -41,7 +41,7 @@ export function AccountView({
           onClick={onReplayOnboarding}
           className="min-h-[44px] px-3 rounded-xl border border-border bg-surface hover:border-border-strong inline-flex items-center gap-1.5 text-xs font-semibold text-secondary hover:text-primary transition-colors duration-150 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
         >
-          <Compass className="w-4 h-4 text-profit shrink-0" aria-hidden="true" />
+          <Compass className="w-4 h-4 text-secondary shrink-0" aria-hidden="true" />
           <span>Rever guia rápido</span>
         </button>
       </div>

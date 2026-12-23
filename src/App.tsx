@@ -2141,7 +2141,7 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `motolucro-backup-${todayStr}.json`;
+    a.download = `valo-backup-${todayStr}.json`;
     a.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -2559,7 +2559,12 @@ export default function App() {
           liveMetrics.kmRodado > 0 || liveMetrics.grossEarnings > 0
             ? `Lucro: ${formatBRL(liveMetrics.netProfit)}`
             : undefined,
-        liveHintTone: liveMetrics.netProfit < 0 ? 'loss' : 'profit',
+        liveHintTone:
+          liveMetrics.netProfit < 0
+            ? 'loss'
+            : liveMetrics.netProfit > 0
+              ? 'profit'
+              : 'neutral',
       },
       {
         id: 'nav-painel',

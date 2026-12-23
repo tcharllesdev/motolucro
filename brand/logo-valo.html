@@ -1,0 +1,1861 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="sol">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Valô — Etapa 2: Conceitos de Logotipo Vetorial</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    /* =====================================================================
+       APPROVED TOKENS — TINTA & SINAL + GEIST (.agents/brand-context.md §4)
+       ===================================================================== */
+    :root {
+      --brand: #CC4414;
+      --brand-on: #FFFFFF;
+      --brand-soft: rgba(204, 68, 20, 0.10);
+      --brand-border: rgba(204, 68, 20, 0.26);
+      --action-primary: #141619;
+      --action-primary-text: #FFFFFF;
+      --canvas: #F3F3F1;
+      --surface: #FFFFFF;
+      --subtle: #EAEAE6;
+      --border: #DCDCD6;
+      --border-strong: #BFBFB7;
+      --text-primary: #141619;
+      --text-secondary: #4E535C;
+      --text-muted: #686E78;
+      --profit: #0F7A42;
+      --profit-soft: rgba(15, 122, 66, 0.10);
+      --cost: #8F5A00;
+      --cost-soft: rgba(143, 90, 0, 0.10);
+      --loss: #C4252D;
+      --loss-soft: rgba(196, 37, 45, 0.10);
+      --loss-border: rgba(196, 37, 45, 0.24);
+      --grid-line: rgba(20, 22, 25, 0.08);
+      --grid-major: rgba(20, 22, 25, 0.18);
+      --grid-accent: rgba(204, 68, 20, 0.55);
+      --bezel: #1B1D21;
+    }
+
+    html[data-theme="noite"] {
+      --brand: #F06A3A;
+      --brand-on: #111315;
+      --brand-soft: rgba(240, 106, 58, 0.14);
+      --brand-border: rgba(240, 106, 58, 0.30);
+      --action-primary: #F2F4F7;
+      --action-primary-text: #111315;
+      --canvas: #0F1113;
+      --surface: #181B1F;
+      --subtle: #22262C;
+      --border: #2C313A;
+      --border-strong: #414854;
+      --text-primary: #F2F4F7;
+      --text-secondary: #A9B0BC;
+      --text-muted: #848C99;
+      --profit: #38C982;
+      --profit-soft: rgba(56, 201, 130, 0.12);
+      --cost: #E5B54F;
+      --cost-soft: rgba(229, 181, 79, 0.13);
+      --loss: #F26B6B;
+      --loss-soft: rgba(242, 107, 107, 0.13);
+      --loss-border: rgba(242, 107, 107, 0.28);
+      --grid-line: rgba(242, 244, 247, 0.08);
+      --grid-major: rgba(242, 244, 247, 0.20);
+      --grid-accent: rgba(240, 106, 58, 0.65);
+      --bezel: #2A2E36;
+    }
+
+    /* Scoped themes for simultaneous Sol + Noite previews inside each concept */
+    .scope-sol {
+      --brand: #CC4414;
+      --brand-on: #FFFFFF;
+      --brand-soft: rgba(204, 68, 20, 0.10);
+      --action-primary: #141619;
+      --action-primary-text: #FFFFFF;
+      --canvas: #F3F3F1;
+      --surface: #FFFFFF;
+      --subtle: #EAEAE6;
+      --border: #DCDCD6;
+      --border-strong: #BFBFB7;
+      --text-primary: #141619;
+      --text-secondary: #4E535C;
+      --text-muted: #686E78;
+      --profit: #0F7A42;
+      --cost: #8F5A00;
+      --loss: #C4252D;
+      --loss-soft: rgba(196, 37, 45, 0.10);
+      --loss-border: rgba(196, 37, 45, 0.24);
+    }
+
+    .scope-noite {
+      --brand: #F06A3A;
+      --brand-on: #111315;
+      --brand-soft: rgba(240, 106, 58, 0.14);
+      --action-primary: #F2F4F7;
+      --action-primary-text: #111315;
+      --canvas: #0F1113;
+      --surface: #181B1F;
+      --subtle: #22262C;
+      --border: #2C313A;
+      --border-strong: #414854;
+      --text-primary: #F2F4F7;
+      --text-secondary: #A9B0BC;
+      --text-muted: #848C99;
+      --profit: #38C982;
+      --cost: #E5B54F;
+      --loss: #F26B6B;
+      --loss-soft: rgba(242, 107, 107, 0.13);
+      --loss-border: rgba(242, 107, 107, 0.28);
+    }
+
+    /* =====================================================================
+       BASE RESET & TYPOGRAPHY
+       ===================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      font-family: "Geist", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background: var(--canvas);
+      color: var(--text-primary);
+      line-height: 1.48;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      cursor: pointer;
+    }
+
+    .tnum {
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1;
+    }
+
+    /* =====================================================================
+       STICKY TOOLBAR
+       ===================================================================== */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: color-mix(in srgb, var(--surface) 92%, transparent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .toolbar-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 11px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+    }
+
+    .toolbar-left {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+    }
+
+    .toolbar-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .toolbar-sub {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .toolbar-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .quick-nav {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .nav-link {
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+
+    .nav-link:hover {
+      background: var(--subtle);
+      color: var(--text-primary);
+    }
+
+    .segmented {
+      display: inline-flex;
+      align-items: center;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      padding: 6px 11px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+
+    .seg-btn[aria-pressed="true"] {
+      background: var(--action-primary);
+      color: var(--action-primary-text);
+    }
+
+    .seg-btn:focus-visible,
+    .nav-link:focus-visible {
+      outline: 2px solid var(--action-primary);
+      outline-offset: 2px;
+    }
+
+    /* =====================================================================
+       BOARD LAYOUT
+       ===================================================================== */
+    .board {
+      max-width: 1360px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 28px 20px 72px;
+      display: flex;
+      flex-direction: column;
+      gap: 44px;
+      min-width: 0;
+    }
+
+    .intro {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 22px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .intro h1 {
+      font-size: clamp(22px, 2.5vw, 30px);
+      font-weight: 700;
+      letter-spacing: -0.028em;
+      line-height: 1.18;
+      margin-bottom: 8px;
+    }
+
+    .intro p {
+      font-size: 14px;
+      color: var(--text-secondary);
+      max-width: 74ch;
+    }
+
+    .token-pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .token-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .token-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    /* =====================================================================
+       CONCEPT SECTION (IDENTICAL STRUCTURE FOR ALL 3 CONCEPTS)
+       ===================================================================== */
+    .concept-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      scroll-margin-top: 76px;
+      min-width: 0;
+      width: 100%;
+    }
+
+    .concept-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .concept-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .concept-tag {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+    }
+
+    .concept-type {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .concept-header h2 {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+    }
+
+    .concept-idea {
+      font-size: 15px;
+      color: var(--text-secondary);
+      max-width: 72ch;
+      margin-top: 6px;
+    }
+
+    /* Grid rows inside each concept */
+    .block-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .block-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .panel {
+      background: var(--canvas);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .panel-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px 8px;
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+
+    .panel-note {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* 1. Hero Symbol Stage */
+    .hero-stage {
+      min-height: 224px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+    }
+
+    .hero-symbol-wrap {
+      color: var(--brand);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 2. Construction Blueprint */
+    .blueprint-stage {
+      min-height: 224px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+
+    .blueprint-specs {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px 14px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    /* 3. Horizontal Lockup */
+    .lockup-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .lockup-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .lockup-meta {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .wordmark-svg {
+      display: block;
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+
+    /* 4. Real 1:1 Size Ladder (16, 24, 32, 48, 64px — NEVER scaled) */
+    .scale-ladder {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-around;
+      gap: 16px 14px;
+    }
+
+    .scale-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .scale-slot {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--brand);
+      min-height: 64px;
+    }
+
+    .scale-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-align: center;
+    }
+
+    .scale-sub {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    /* 5. Color Variants (Orange, Black Mono, White Mono) */
+    .color-variants {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .variant-tile {
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      padding: 18px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .variant-tile.is-orange {
+      background: var(--surface);
+      color: var(--brand);
+    }
+
+    .variant-tile.is-black {
+      background: #FFFFFF;
+      color: #141619;
+      border-color: #DCDCD6;
+    }
+
+    .variant-tile.is-white {
+      background: #141619;
+      color: #FFFFFF;
+      border-color: #2C313A;
+    }
+
+    .variant-caption {
+      font-size: 11px;
+      font-weight: 600;
+      opacity: 0.78;
+      text-align: center;
+    }
+
+    /* 6. App Icons (iOS squircle + Circular Android/Telegram, Sol & Noite) */
+    .app-icons-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .icon-env {
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: var(--canvas);
+      color: var(--text-primary);
+    }
+
+    .icon-env-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .icon-pair {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      gap: 12px;
+      padding: 6px 0;
+    }
+
+    .icon-sample {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .icon-sample span {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .app-icon-tile {
+      width: 64px;
+      height: 64px;
+      background: var(--brand);
+      color: var(--brand-on);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .app-icon-tile.mask-ios {
+      border-radius: 15px; /* ~23.4% iOS squircle approximation */
+    }
+
+    .app-icon-tile.mask-circle {
+      border-radius: 999px;
+    }
+
+    /* 7. 360px Header + Loss Screen Stress Test (Sol & Noite side by side) */
+    .headers-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 360px));
+      justify-content: center;
+      gap: 20px;
+      min-width: 0;
+    }
+
+    .phone-frame {
+      width: 100%;
+      max-width: 360px;
+      min-width: 0;
+      background: var(--canvas);
+      color: var(--text-primary);
+      border-radius: 22px;
+      border: 4px solid var(--bezel);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .phone-meta-bar {
+      height: 22px;
+      padding: 4px 14px 0;
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .app-header {
+      height: 54px;
+      padding: 0 12px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .app-header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .header-lockup {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .header-rate-pill {
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .app-header-right {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .hdr-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+    }
+
+    .hdr-account {
+      height: 32px;
+      padding: 0 9px;
+      border-radius: 9px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .hdr-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--profit);
+    }
+
+    .phone-loss-body {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .loss-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .loss-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .loss-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .loss-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--loss-soft);
+      border: 1px solid var(--loss-border);
+      color: var(--loss);
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .loss-hero {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      color: var(--loss);
+    }
+
+    .loss-breakdown {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 9px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+    }
+
+    .loss-metric {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .loss-metric span:first-child {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .loss-metric strong {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .loss-note-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .cta-mini {
+      height: 40px;
+      border-radius: 10px;
+      background: var(--action-primary);
+      color: var(--action-primary-text);
+      font-size: 13.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 8. Strength, Risk & Similarity */
+    .eval-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .eval-card {
+      background: var(--canvas);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .eval-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .eval-text {
+      font-size: 13px;
+      color: var(--text-primary);
+      line-height: 1.48;
+    }
+
+    /* =====================================================================
+       FINAL COMPARISON, COLOR STRESS TEST & RECOMMENDATION
+       ===================================================================== */
+    .summary-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      scroll-margin-top: 76px;
+    }
+
+    .summary-section h2 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+
+    .summary-sub {
+      font-size: 14px;
+      color: var(--text-secondary);
+      max-width: 76ch;
+      margin-top: 4px;
+    }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .compare-card {
+      background: var(--canvas);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .compare-card.is-recommended {
+      border-color: var(--action-primary);
+      box-shadow: inset 0 0 0 1px var(--action-primary);
+    }
+
+    .compare-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .rec-pill {
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--action-primary);
+      color: var(--action-primary-text);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .compare-stage {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      gap: 12px;
+    }
+
+    .compare-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    .compare-row strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    /* Color & Similarity Diagnostics */
+    .diag-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .diag-card {
+      background: var(--canvas);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .diag-card h3 {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .diag-card p {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .swatch-compare {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .swatch-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .swatch-box-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .swatch-pair {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .chip-color {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      flex-shrink: 0;
+      border: 1px solid rgba(128, 128, 128, 0.25);
+    }
+
+    .sim-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    .sim-table th,
+    .sim-table td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    .sim-table th {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .sim-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .rec-box {
+      background: var(--canvas);
+      border: 1.5px solid var(--action-primary);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .rec-box h3 {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .rec-box p {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+      max-width: 82ch;
+    }
+
+    /* =====================================================================
+       RESPONSIVE (1440px down to 360px with ZERO horizontal overflow)
+       ===================================================================== */
+    @media (max-width: 1024px) {
+      .block-grid-2,
+      .block-grid-3,
+      .compare-grid,
+      .diag-grid,
+      .eval-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .headers-row {
+        grid-template-columns: minmax(0, 1fr);
+        justify-items: center;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .toolbar-inner {
+        padding: 10px 12px;
+      }
+
+      .board {
+        padding: 16px 10px 48px;
+        gap: 24px;
+      }
+
+      .concept-section,
+      .summary-section {
+        padding: 14px 10px;
+        border-radius: 16px;
+        gap: 16px;
+        scroll-margin-top: 156px;
+      }
+
+      .panel {
+        padding: 12px 10px;
+      }
+
+      .app-icons-grid,
+      .swatch-compare,
+      .color-variants {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .scale-ladder {
+        padding: 14px 10px;
+        gap: 14px 10px;
+      }
+
+      .phone-frame {
+        border-width: 3px;
+        border-radius: 16px;
+      }
+
+      .app-header {
+        padding: 0 8px;
+        gap: 4px;
+      }
+
+      .header-rate-pill {
+        padding: 3px 6px;
+        font-size: 10.5px;
+      }
+
+      .hdr-icon {
+        width: 28px;
+        height: 28px;
+      }
+
+      .hdr-account {
+        height: 28px;
+        padding: 0 7px;
+        font-size: 11px;
+      }
+
+      .sim-table {
+        display: block;
+        overflow-x: auto;
+        max-width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- STICKY TOOLBAR -->
+  <header class="toolbar">
+    <div class="toolbar-inner">
+      <div class="toolbar-left">
+        <span class="toolbar-title">Valô · Etapa 2 — Conceitos de Logotipo</span>
+        <span class="toolbar-sub">Tinta &amp; Sinal · Geist · 3 Direções</span>
+      </div>
+      <div class="toolbar-right">
+        <nav class="quick-nav" aria-label="Navegação entre conceitos">
+          <a class="nav-link" href="#conceito-1">1. Painel</a>
+          <a class="nav-link" href="#conceito-2">2. Líquido</a>
+          <a class="nav-link" href="#conceito-3">3. Percurso</a>
+          <a class="nav-link" href="#comparacao">Comparação</a>
+        </nav>
+        <div class="segmented" role="group" aria-label="Alternar tema da prancha">
+          <button type="button" class="seg-btn" data-theme-btn="sol" aria-pressed="true">Sol (Claro)</button>
+          <button type="button" class="seg-btn" data-theme-btn="noite" aria-pressed="false">Noite (Escuro)</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="board">
+    <!-- INTRO -->
+    <section class="intro">
+      <div>
+        <h1>Três direções de símbolo realmente distintas para o Valô</h1>
+        <p>
+          Símbolos abstratos e pictóricos desenhados sob o sistema aprovado <strong>Tinta &amp; Sinal + Geist</strong>.
+          Nenhum conceito repete o ícone provisório do storyboard nem usa uma letra V dentro de um quadrado.
+          Todas as prévias de header em <strong>360px</strong> incluem uma tela real de <strong>prejuízo</strong> para validar a convivência entre Laranja-Sinal e Vermelho de perda.
+        </p>
+      </div>
+      <div class="token-pill-row">
+        <span class="token-pill tnum"><span class="token-dot" style="background:var(--brand);"></span>--brand: <strong id="lbl-brand">#CC4414</strong></span>
+        <span class="token-pill tnum"><span class="token-dot" style="background:var(--action-primary);"></span>--action: <strong id="lbl-action">#141619</strong></span>
+        <span class="token-pill tnum"><span class="token-dot" style="background:var(--loss);"></span>--loss: <strong id="lbl-loss">#C4252D</strong></span>
+      </div>
+    </section>
+
+    <!-- CONCEPTS MOUNT POINT -->
+    <div id="concepts-root" style="display:flex;flex-direction:column;gap:40px;"></div>
+
+    <!-- CLOSING: SIDE-BY-SIDE COMPARISON + STRESS TEST + SIMILARITY + RECOMMENDATION -->
+    <section class="summary-section" id="comparacao">
+      <div>
+        <h2>Comparação Lado a Lado, Teste Cromático &amp; Recomendação</h2>
+        <p class="summary-sub">
+          Avaliação direta dos 3 símbolos em escala grande, 16px real, assinatura horizontal, máscaras iOS/Telegram,
+          distância de marcas conhecidas e comportamento real diante de prejuízo.
+        </p>
+      </div>
+
+      <!-- 3-Column Comparison Cards -->
+      <div class="compare-grid" id="compare-root"></div>
+
+      <!-- Color Test + Similarity Audit -->
+      <div class="diag-grid">
+        <div class="diag-card">
+          <h3>Teste Laranja-Sinal vs. Vermelho de Prejuízo (e <code>--brand</code> em <code>--canvas</code>)</h3>
+          <p>
+            Nos tokens aprovados, <code>--brand</code> (<strong class="tnum">#CC4414</strong> Sol / <strong class="tnum">#F06A3A</strong> Noite, matiz 16°) e
+            <code>--loss</code> (<strong class="tnum">#C4252D</strong> Sol / <strong class="tnum">#F26B6B</strong> Noite, matiz 357°/0°) ficam a apenas
+            <strong>19° no Sol e 16° na Noite</strong>. Nas prévias de header acima, a separação espacial (topo esquerdo dentro de lockup tipográfico vs. card financeiro com sinal <code>-</code> e badge de texto) evita que o logo pareça um alerta na maioria dos olhares — porém, no modo <strong>Noite</strong>, o <code>#F06A3A</code> e o <code>#F26B6B</code> têm luminância quase idêntica e vibram próximos quando a tela inteira está em prejuízo.
+          </p>
+          <p>
+            Além disso, no modo Sol, <code>#CC4414</code> sobre <code>--canvas</code> (<code>#F3F3F1</code>) marca <strong>4,29:1</strong>: passa com folga para <strong>símbolos e elementos gráficos</strong> (WCAG 1.4.11 exige 3:1), mas <strong>não</strong> para texto pequeno (&lt;18px exige 4,5:1). Portanto, Laranja-Sinal permanece restrito ao símbolo e indicadores gráficos — nunca texto corrido sobre <code>--canvas</code>.
+          </p>
+
+          <div class="swatch-compare">
+            <div class="swatch-box">
+              <span class="swatch-box-title">Aprovado (usado nesta prancha)</span>
+              <div class="swatch-pair tnum">
+                <span class="chip-color" style="background:#CC4414;"></span>
+                <span>Sol brand #CC4414 · 16° (4,77:1 / 4,29:1)</span>
+              </div>
+              <div class="swatch-pair tnum">
+                <span class="chip-color" style="background:#C4252D;"></span>
+                <span>Sol loss #C4252D · 357° (5,75:1 · Δ 19°)</span>
+              </div>
+              <div class="swatch-pair tnum">
+                <span class="chip-color" style="background:#F06A3A;"></span>
+                <span>Noite brand #F06A3A · 16° (5,62:1)</span>
+              </div>
+              <div class="swatch-pair tnum">
+                <span class="chip-color" style="background:#F26B6B;"></span>
+                <span>Noite loss #F26B6B · 0° (5,83:1 · Δ 16°)</span>
+              </div>
+            </div>
+
+            <div class="swatch-box">
+              <span class="swatch-box-title">Ajuste opcional (se quiser +12° de folga)</span>
+              <div class="swatch-pair tnum">
+                <span class="chip-color" style="background:#BA4B0B;"></span>
+                <span>Sol brand #BA4B0B · 22° (5,12:1 / 4,61:1 AA)</span>
+              </div>
+              <div class="swatch-pair tnum">
+                <span class="chip-color" style="background:#C41E3A;"></span>
+                <span>Sol loss #C41E3A · 350° (5,84:1 · Δ 32°)</span>
+              </div>
+              <div class="swatch-pair tnum">
+                <span class="chip-color" style="background:#F27B35;"></span>
+                <span>Noite brand #F27B35 · 22° (6,30:1)</span>
+              </div>
+              <div class="swatch-pair tnum">
+                <span class="chip-color" style="background:#F45D73;"></span>
+                <span>Noite loss #F45D73 · 351° (5,48:1 · Δ 31°)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="diag-card">
+          <h3>Auditoria de Semelhança (9 Marcas de Referência)</h3>
+          <p>
+            Comparação direta de silhueta e cor contra os 9 players que vivem na tela inicial e na memória visual do entregador no Brasil:
+          </p>
+          <table class="sim-table">
+            <thead>
+              <tr>
+                <th>Marca</th>
+                <th>Avaliação vs. 3 Conceitos</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Strava</strong></td>
+                <td>Usa chevron/montanha laranja apontando para cima. Nenhum dos 3 usa triângulo/chevron — risco zero de silhueta (apenas atenção ao matiz laranja no app icon).</td>
+              </tr>
+              <tr>
+                <td><strong>Rappi</strong></td>
+                <td>Bigode laranja-vermelho. Silhuetas 100% distantes; no app icon, o laranja <code>#CC4414</code> é mais queimado/sóbrio que o coral vibrante da Rappi.</td>
+              </tr>
+              <tr>
+                <td><strong>iFood</strong></td>
+                <td>Sorriso-seta vermelho sob wordmark. Nenhuma colisão formal com Painel, Líquido ou Percurso.</td>
+              </tr>
+              <tr>
+                <td><strong>Mottu</strong></td>
+                <td>M geométrico verde brilhante. Cor e forma totalmente distintas.</td>
+              </tr>
+              <tr>
+                <td><strong>Loggi</strong></td>
+                <td>Pin/cubo azul arredondado. Conceito 2 (Líquido) tem base quadrada arredondada, mas o corte diagonal 78/22 é abstrato e não lembra pin de mapa.</td>
+              </tr>
+              <tr>
+                <td><strong>Uber / 99 / Vivo / Nubank</strong></td>
+                <td>Zero semelhança formal ou cromática: Uber é wordmark puro preto, 99 é numeral amarelo, Vivo é figura roxa e Nubank é fita contínua roxa.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Recommendation -->
+      <div class="rec-box">
+        <h3>Recomendação do Especialista: Conceito 2 — Líquido (com Conceito 1 — Painel como alternativa forte)</h3>
+        <p>
+          <strong>Por que escolho o Líquido (Conceito 2):</strong> Ele traduz em uma única forma geométrica a tese inteira do produto — <em>"O importante é saber seus custos e seus ganhos"</em> — sem depender de ícone literal de veículo (o que também protege a marca caso o produto cresça para bike ou carro no futuro). É o símbolo com <strong>melhor desempenho técnico em 16px, 24px e avatar circular do Telegram</strong> (duas massas sólidas separadas por um corte limpo de 45°, impossível de borrar em telas de baixa densidade ou sob sol forte), tem a silhueta mais proprietária no estilo Apple/Braun e mantém a leitura mais serena quando o cabeçalho convive com uma tela de prejuízo.
+        </p>
+        <p>
+          <strong>Quando escolher o Painel (Conceito 1):</strong> Se você quiser uma conexão emocional imediata e explícita com a moto já no primeiro segundo de contato (o mostrador de painel com o ponteiro cravado na meta), o <strong>Painel</strong> entrega altíssimo carisma "parceiro de corre" — apenas exigindo a versão simplificada dedicada em 16px (já desenhada acima) e cuidado na comunicação para não soar como app de telemetria/velocidade.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /* =====================================================================
+       PRECISION VECTOR SYMBOLS — 3 GENUINELY DISTINCT CONCEPTS
+       ===================================================================== */
+    const SYMBOLS = {
+      painel: {
+        // 64x64 Master: 240° motorcycle gauge arc with precision needle breaking through 2 o'clock positive zone
+        master: `
+          <path d="M 12.3 49.39 A 25 25 0 0 1 45.25 12.8 L 40.21 20.86 A 15.5 15.5 0 0 0 19.79 43.54 Z" fill="currentColor"/>
+          <path d="M 56.45 28.8 A 25 25 0 0 1 51.7 49.39 L 44.21 43.54 A 15.5 15.5 0 0 0 47.16 30.78 Z" fill="currentColor"/>
+          <circle cx="32" cy="34" r="5.5" fill="currentColor"/>
+          <path d="M 29.36 30.23 L 49.64 18.23 A 2.8 2.8 0 0 1 52.86 22.81 L 34.64 37.77 Z" fill="currentColor"/>
+        `,
+        // 16x16 Optical Simplified: thicker dial ring, wider gap, crisp rounded needle aligned to 16px pixel grid
+        opt16: `
+          <path d="M 2.64 12.79 A 6.8 6.8 0 0 1 11.19 2.6 L 9.88 5.07 A 4 4 0 0 0 4.85 11.06 Z" fill="currentColor"/>
+          <path d="M 14.73 7.65 A 6.8 6.8 0 0 1 13.36 12.79 L 11.15 11.06 A 4 4 0 0 0 11.96 8.04 Z" fill="currentColor"/>
+          <circle cx="8" cy="8.6" r="2.05" fill="currentColor"/>
+          <path d="M 8 8.6 L 13.5 4.7" stroke="currentColor" stroke-width="2.15" stroke-linecap="round"/>
+        `,
+        gridOverlay: `
+          <circle cx="32" cy="34" r="25" fill="none" stroke="var(--grid-accent)" stroke-width="0.7" stroke-dasharray="2.5 2.5"/>
+          <circle cx="32" cy="34" r="15.5" fill="none" stroke="var(--grid-major)" stroke-width="0.6" stroke-dasharray="2 2"/>
+          <line x1="32" y1="34" x2="56" y2="17.2" stroke="var(--grid-accent)" stroke-width="0.75"/>
+          <line x1="7" y1="49.39" x2="57" y2="49.39" stroke="var(--grid-major)" stroke-width="0.6" stroke-dasharray="2 2"/>
+          <circle cx="32" cy="34" r="1.4" fill="var(--grid-accent)"/>
+        `,
+        specs: ['Grid 64×64 (módulo 8u)', 'Anel R25 / R15,5 (espessura 9,5u)', 'Ponteiro travado em -35° (2h)', 'Área de proteção: 1x = 12u (25% da altura)'],
+      },
+      liquido: {
+        // 64x64 Master: Solid rounded block cleanly sliced at 45° separating ~22% costs from ~78% net profit
+        master: `
+          <path d="M 8 18 A 10 10 0 0 1 18 8 H 46 A 10 10 0 0 1 56 18 V 46 A 10 10 0 0 1 46 56 H 44 L 8 20 Z" fill="currentColor"/>
+          <path d="M 8 28 L 36 56 H 18 A 10 10 0 0 1 8 46 Z" fill="currentColor"/>
+        `,
+        // 16x16 Optical Simplified: slightly wider proportional diagonal channel (~1.9px) for razor clarity on 1x displays
+        opt16: `
+          <path d="M 1 4 A 3 3 0 0 1 4 1 H 12 A 3 3 0 0 1 15 4 V 12 A 3 3 0 0 1 12 15 H 11.5 L 1 4.5 Z" fill="currentColor"/>
+          <path d="M 1 7.2 L 8.8 15 H 4 A 3 3 0 0 1 1 12 Z" fill="currentColor"/>
+        `,
+        gridOverlay: `
+          <rect x="8" y="8" width="48" height="48" rx="10" fill="none" stroke="var(--grid-major)" stroke-width="0.7" stroke-dasharray="2.5 2.5"/>
+          <line x1="4" y1="16" x2="48" y2="60" stroke="var(--grid-accent)" stroke-width="0.75"/>
+          <line x1="4" y1="24" x2="40" y2="60" stroke="var(--grid-accent)" stroke-width="0.75"/>
+        `,
+        specs: ['Grid 64×64 · Bloco 48×48 (r=10u)', 'Corte 45° · Canal 5,66u', 'Proporção 78% líquido / 22% custos', 'Área de proteção: 1x = 12u (25% do bloco)'],
+      },
+      percurso: {
+        // 64x64 Master: Continuous fluid street-turn curve sweeping cleanly into a straight ascending closing arm (G1 tangent)
+        master: `
+          <path d="M 12 15 C 12 42, 31.75 54.15, 37 44 L 52 15" fill="none" stroke="currentColor" stroke-width="11.5" stroke-linecap="round" stroke-linejoin="round"/>
+        `,
+        // 16x16 Optical Simplified: proportional stroke 3.15px with clean pixel alignment
+        opt16: `
+          <path d="M 2.9 3.6 C 2.9 10.6, 7.9 13.7, 9.3 11.1 L 13.1 3.6" fill="none" stroke="currentColor" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/>
+        `,
+        gridOverlay: `
+          <line x1="12" y1="9" x2="12" y2="55" stroke="var(--grid-major)" stroke-width="0.6" stroke-dasharray="2 2"/>
+          <line x1="7" y1="15" x2="57" y2="15" stroke="var(--grid-accent)" stroke-width="0.7" stroke-dasharray="2.5 2.5"/>
+          <line x1="7" y1="48" x2="57" y2="48" stroke="var(--grid-major)" stroke-width="0.6" stroke-dasharray="2 2"/>
+          <line x1="31.75" y1="54.15" x2="52" y2="15" stroke="var(--grid-accent)" stroke-width="0.75"/>
+          <circle cx="37" cy="44" r="1.5" fill="var(--grid-accent)"/>
+        `,
+        specs: ['Grid 64×64 · Traço contínuo 11,5u', 'Curva G1 tangente → reta ascendente', 'Horizonte superior alinhado (y=15u)', 'Área de proteção: 1x = 11,5u (1 espessura)'],
+      },
+    };
+
+    const CONCEPTS = [
+      {
+        id: 'conceito-1',
+        key: 'painel',
+        num: 'Conceito 1',
+        name: 'Painel',
+        type: 'Pictórico minimalista · Instrumento de moto',
+        idea: 'Um mostrador minimalista de painel de moto com ponteiro cravado na zona positiva — traduz a leitura de 1 segundo para saber se o dia valeu a pena.',
+        opt16Note: '16px simplificado (anel mais espesso + ponteiro direto)',
+        strength: 'Conexão imediata e afetiva com o universo da moto: o entregador entende o símbolo de primeira sem explicação, com geometria industrial limpa estilo Braun/Apple.',
+        risk: 'Em contextos frios ou fora do nicho, pode lembrar um ícone genérico de velocímetro/desempenho (ex.: Speedtest) e prende a marca mais fortemente a veículos a motor.',
+        similarity: 'Zero colisão com iFood, Vivo, Uber, 99, Rappi, Loggi, Mottu, Strava ou Nubank. Atenção apenas a apps genéricos de teste de velocidade/telemetria.',
+      },
+      {
+        id: 'conceito-2',
+        key: 'liquido',
+        num: 'Conceito 2',
+        name: 'Líquido',
+        type: 'Abstrato geométrico · Custos vs. Ganhos',
+        idea: 'Um bloco sólido fatiado em diagonal precisa que separa a parcela menor dos custos (~22%) do volume maior que realmente fica limpo no bolso (~78%).',
+        opt16Note: '16px ajustado (canal diagonal 1,9px para telas 1x)',
+        strength: 'Resolução técnica imbatível em qualquer escala (de 16px no favicon ao avatar circular do Telegram), extremamente proprietário e fiel à tese financeira do produto sem ficar preso só a motos.',
+        risk: 'Por ser abstrato puro, não "entrega" de cara que o app é para motoboys — depende do nome, da tipografia e do produto ao redor para construir significado ao longo do uso.',
+        similarity: 'Totalmente distinto de iFood, Vivo, Uber, 99, Rappi, Loggi, Mottu, Strava e Nubank. Nenhuma silhueta próxima na categoria de mobilidade/entregas no Brasil.',
+      },
+      {
+        id: 'conceito-3',
+        key: 'percurso',
+        num: 'Conceito 3',
+        name: 'Percurso',
+        type: 'Abstrato dinâmico · Rota & Fechamento (base curva do V)',
+        idea: 'Uma trajetória contínua que curva no corre da rua e sobe reta no fechamento do turno, sugerindo organicamente o V de Valô sem caixa nem literalismo.',
+        opt16Note: '16px ajustado (traço 3,1px mantendo respiro interno)',
+        strength: 'Une calor humano (curva orgânica estilo iFood) com disciplina geométrica (haste reta de fechamento), criando a ponte mais fluida entre símbolo e o wordmark "Valô".',
+        risk: 'Símbolos de traço único aberto em curva podem parecer próximos a sinais de "check" ou iniciais genéricas de fintech se usados sozinhos fora do sistema de marca.',
+        similarity: 'Distinto de Strava (aponta para baixo e não usa triângulo/montanha), distinto de iFood/Rappi (sem sorriso horizontal) e sem semelhança com Uber, 99, Vivo, Loggi, Mottu ou Nubank.',
+      },
+    ];
+
+    /* =====================================================================
+       RENDER HELPERS
+       ===================================================================== */
+    function renderSymbolSvg(key, size, useOpt16 = false) {
+      const s = SYMBOLS[key];
+      if (useOpt16 || size <= 16) {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 16 16" fill="none" aria-hidden="true">${s.opt16}</svg>`;
+      }
+      return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" aria-hidden="true">${s.master}</svg>`;
+    }
+
+    /**
+     * Bespoke optical wordmark "Valô" anchored on Geist 700 metrics with a
+     * dedicated, high-legibility geometric circumflex SVG path above the "o"
+     * so the accent stays crisp even at 16-17px in the 360px mobile header.
+     */
+    function renderWordmarkValo(fontSize = 26) {
+      // Scale wrapper proportionally so "Valo" in Geist 700 + crisp vector circumflex stay locked at every size
+      const h = Math.round(fontSize * 1.18);
+      const circumW = +(fontSize * 0.44).toFixed(2);
+      const circumH = +(fontSize * 0.22).toFixed(2);
+      const topOffset = +(-fontSize * 0.105).toFixed(2);
+      return `
+        <span
+          translate="no"
+          style="
+            display:inline-flex;
+            align-items:baseline;
+            font-family:'Geist', system-ui, -apple-system, sans-serif;
+            font-size:${fontSize}px;
+            font-weight:700;
+            letter-spacing:-0.032em;
+            line-height:1;
+            color:var(--text-primary);
+            user-select:none;
+          "
+        >Val<span style="position:relative;display:inline-block;">o<svg
+            width="${circumW}"
+            height="${circumH}"
+            viewBox="0 0 16 8"
+            fill="none"
+            aria-hidden="true"
+            style="position:absolute;left:50%;transform:translateX(-50%);top:${topOffset}px;overflow:visible;"
+          ><path d="M 2.2 6.8 L 8 1.6 L 13.8 6.8" stroke="currentColor" stroke-width="2.55" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
+      `;
+    }
+
+    function renderBlueprintSvg(key) {
+      const s = SYMBOLS[key];
+      const gridLines = [];
+      for (let i = 0; i <= 64; i += 8) {
+        const major = i === 0 || i === 32 || i === 64 || i === 8 || i === 56;
+        const stroke = major ? 'var(--grid-major)' : 'var(--grid-line)';
+        gridLines.push(`<line x1="${i}" y1="0" x2="${i}" y2="64" stroke="${stroke}" stroke-width="0.5"/>`);
+        gridLines.push(`<line x1="0" y1="${i}" x2="64" y2="${i}" stroke="${stroke}" stroke-width="0.5"/>`);
+      }
+      return `
+        <svg width="184" height="184" viewBox="-18 -22 100 100" fill="none" role="img" aria-label="Grid de construção e área de proteção">
+          <!-- Clear space box (1x = 12u around the 64x64 artboard) -->
+          <rect x="-12" y="-12" width="88" height="88" rx="4" fill="none" stroke="var(--grid-accent)" stroke-width="0.8" stroke-dasharray="3 3"/>
+          <text x="-11" y="-15" font-family="Geist, sans-serif" font-size="4.8" font-weight="600" fill="var(--text-muted)">Área de proteção (1x)</text>
+          <!-- 8x8 Modular Grid inside 64x64 -->
+          ${gridLines.join('')}
+          <!-- Symbol in brand color at 85% so construction guides stay crisp -->
+          <g style="color:var(--brand);opacity:0.86;">
+            ${s.master}
+          </g>
+          <!-- Key geometry guides -->
+          ${s.gridOverlay}
+        </svg>
+      `;
+    }
+
+    const UI_ICONS = {
+      sun: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`,
+      moon: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`,
+      user: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>`,
+    };
+
+    function renderLossHeaderPreview(key, mode) {
+      const isNoite = mode === 'noite';
+      const scopeCls = isNoite ? 'scope-noite' : 'scope-sol';
+      const label = isNoite ? 'Noite · 360px · Tela com prejuízo' : 'Sol · 360px · Tela com prejuízo';
+
+      return `
+        <div class="phone-frame ${scopeCls}">
+          <div class="phone-meta-bar">
+            <span class="tnum">22:14</span>
+            <span>${label}</span>
+          </div>
+          <div class="app-header">
+            <div class="app-header-left">
+              <div class="header-lockup">
+                <span style="color:var(--brand);display:inline-flex;">${renderSymbolSvg(key, 26, false)}</span>
+                ${renderWordmarkValo(17)}
+              </div>
+              <span class="header-rate-pill tnum">R$ 0,31/km</span>
+            </div>
+            <div class="app-header-right">
+              <span class="hdr-icon">${isNoite ? UI_ICONS.sun : UI_ICONS.moon}</span>
+              <span class="hdr-account">
+                ${UI_ICONS.user}
+                <span>Conta</span>
+                <span class="hdr-dot"></span>
+              </span>
+            </div>
+          </div>
+          <div class="phone-loss-body">
+            <div class="loss-card">
+              <div class="loss-card-top">
+                <span class="loss-label">Resultado líquido de hoje</span>
+                <span class="loss-badge">Dia no prejuízo</span>
+              </div>
+              <div class="loss-hero tnum">-R$ 34,80</div>
+              <div class="loss-breakdown">
+                <div class="loss-metric">
+                  <span>Ganho bruto</span>
+                  <strong class="tnum">R$ 92,00</strong>
+                </div>
+                <div class="loss-metric">
+                  <span>KM + imprevisto</span>
+                  <strong class="tnum" style="color:var(--cost);">-R$ 126,80</strong>
+                </div>
+                <div class="loss-metric" style="text-align:right;">
+                  <span>Rodado</span>
+                  <strong class="tnum">86,5 km</strong>
+                </div>
+              </div>
+            </div>
+            <div class="loss-note-strip">
+              <span>Imprevisto: pneu traseiro furado</span>
+              <strong class="tnum" style="color:var(--loss);white-space:nowrap;">-R$ 100,00</strong>
+            </div>
+            <div class="cta-mini">Salvar dia</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderConcepts() {
+      const root = document.getElementById('concepts-root');
+      root.innerHTML = CONCEPTS.map((c) => `
+        <article class="concept-section" id="${c.id}">
+          <div class="concept-header">
+            <div>
+              <div class="concept-kicker">
+                <span class="concept-tag">${c.num}</span>
+                <span class="concept-type">${c.type}</span>
+              </div>
+              <h2>${c.name}</h2>
+              <p class="concept-idea">${c.idea}</p>
+            </div>
+          </div>
+
+          <!-- ROW 1: (1) Hero Symbol + (2) Construction Grid & Clear Space -->
+          <div class="block-grid-2">
+            <div class="panel">
+              <div class="panel-title-row">
+                <span class="panel-title">1. Símbolo protagonista</span>
+                <span class="panel-note">128×128px · Vetor puro</span>
+              </div>
+              <div class="hero-stage">
+                <div class="hero-symbol-wrap">${renderSymbolSvg(c.key, 128, false)}</div>
+                <span class="panel-note" style="text-align:center;">Laranja-Sinal aplicado como selo puro, sem sombra ou gradiente.</span>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-title-row">
+                <span class="panel-title">2. Construção, proporções e área de proteção</span>
+                <span class="panel-note">Grid 64×64</span>
+              </div>
+              <div class="blueprint-stage">
+                ${renderBlueprintSvg(c.key)}
+                <div class="blueprint-specs">
+                  ${SYMBOLS[c.key].specs.map((sp) => `<span>${sp}</span>`).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ROW 2: (3) Horizontal Lockup + (4) Real 1:1 Size Scale -->
+          <div class="block-grid-2">
+            <div class="panel">
+              <div class="panel-title-row">
+                <span class="panel-title">3. Assinatura horizontal (símbolo + Valô em Geist)</span>
+                <span class="panel-note">Circunflexo vetorial óptico</span>
+              </div>
+              <div class="lockup-stack">
+                <div class="lockup-box">
+                  <div style="display:inline-flex;align-items:center;gap:12px;">
+                    <span style="color:var(--brand);display:inline-flex;">${renderSymbolSvg(c.key, 40, false)}</span>
+                    ${renderWordmarkValo(30)}
+                  </div>
+                  <span class="lockup-meta">Display · 40px + 30px</span>
+                </div>
+                <div class="lockup-box">
+                  <div style="display:inline-flex;align-items:center;gap:8px;">
+                    <span style="color:var(--brand);display:inline-flex;">${renderSymbolSvg(c.key, 24, false)}</span>
+                    ${renderWordmarkValo(17)}
+                  </div>
+                  <span class="lockup-meta">Header mobile · 24px + 17px</span>
+                </div>
+                <p class="panel-note">
+                  O acento circunflexo sobre o <strong>o</strong> foi desenhado em path vetorial calibrado à espessura da haste da Geist 700, garantindo respiro óptico e leitura nítida mesmo em 17px.
+                </p>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-title-row">
+                <span class="panel-title">4. Redução em tamanho real (1:1 CSS px, sem ampliar)</span>
+                <span class="panel-note">16 · 24 · 32 · 48 · 64px</span>
+              </div>
+              <div class="scale-ladder">
+                ${[16, 24, 32, 48, 64].map((sz) => `
+                  <div class="scale-item">
+                    <div class="scale-slot">${renderSymbolSvg(c.key, sz, sz === 16)}</div>
+                    <span class="scale-label tnum">${sz}px${sz === 16 ? '<span class="scale-sub">óptico</span>' : ''}</span>
+                  </div>
+                `).join('')}
+              </div>
+              <p class="panel-note">${c.opt16Note}.</p>
+            </div>
+          </div>
+
+          <!-- ROW 3: (5) Color Versions + (6) App Icons (iOS + Circular, Sol & Noite) -->
+          <div class="block-grid-2">
+            <div class="panel">
+              <div class="panel-title-row">
+                <span class="panel-title">5. Versões cromáticas e monocromáticas</span>
+                <span class="panel-note">Laranja · Preto · Branco</span>
+              </div>
+              <div class="color-variants">
+                <div class="variant-tile is-orange">
+                  ${renderSymbolSvg(c.key, 52, false)}
+                  <span class="variant-caption">Laranja-Sinal</span>
+                </div>
+                <div class="variant-tile is-black">
+                  ${renderSymbolSvg(c.key, 52, false)}
+                  <span class="variant-caption">Monocromática Preta</span>
+                </div>
+                <div class="variant-tile is-white">
+                  ${renderSymbolSvg(c.key, 52, false)}
+                  <span class="variant-caption">Monocromática Branca</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-title-row">
+                <span class="panel-title">6. Ícone de app e avatar do Bot (Sol &amp; Noite)</span>
+                <span class="panel-note">iOS squircle · Circular Android/Telegram</span>
+              </div>
+              <div class="app-icons-grid">
+                <div class="icon-env scope-sol">
+                  <div class="icon-env-head">
+                    <span>Sol</span>
+                    <span class="tnum">#CC4414 / #FFF</span>
+                  </div>
+                  <div class="icon-pair">
+                    <div class="icon-sample">
+                      <div class="app-icon-tile mask-ios">${renderSymbolSvg(c.key, 38, false)}</div>
+                      <span>iOS</span>
+                    </div>
+                    <div class="icon-sample">
+                      <div class="app-icon-tile mask-circle">${renderSymbolSvg(c.key, 36, false)}</div>
+                      <span>Android / Telegram</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="icon-env scope-noite">
+                  <div class="icon-env-head">
+                    <span>Noite</span>
+                    <span class="tnum">#F06A3A / #111315</span>
+                  </div>
+                  <div class="icon-pair">
+                    <div class="icon-sample">
+                      <div class="app-icon-tile mask-ios">${renderSymbolSvg(c.key, 38, false)}</div>
+                      <span>iOS</span>
+                    </div>
+                    <div class="icon-sample">
+                      <div class="app-icon-tile mask-circle">${renderSymbolSvg(c.key, 36, false)}</div>
+                      <span>Android / Telegram</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ROW 4: (7) 360px Header Application in Sol & Noite with Visible Loss Screen -->
+          <div class="panel">
+            <div class="panel-title-row">
+              <span class="panel-title">7. Aplicação no header em 360px (Sol e Noite) — teste real com prejuízo visível</span>
+              <span class="panel-note">Validação de convivência: Laranja-Sinal vs. Vermelho de perda</span>
+            </div>
+            <div class="headers-row">
+              ${renderLossHeaderPreview(c.key, 'sol')}
+              ${renderLossHeaderPreview(c.key, 'noite')}
+            </div>
+          </div>
+
+          <!-- ROW 5: (8) Honest Strength, Risk & Similarity Check -->
+          <div class="eval-grid">
+            <div class="eval-card">
+              <span class="eval-label">Ponto forte</span>
+              <p class="eval-text">${c.strength}</p>
+            </div>
+            <div class="eval-card">
+              <span class="eval-label">Risco honesto</span>
+              <p class="eval-text">${c.risk}</p>
+            </div>
+            <div class="eval-card">
+              <span class="eval-label">Checagem de semelhança</span>
+              <p class="eval-text">${c.similarity}</p>
+            </div>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function renderComparison() {
+      const root = document.getElementById('compare-root');
+      root.innerHTML = CONCEPTS.map((c) => {
+        const isRec = c.key === 'liquido';
+        return `
+          <div class="compare-card ${isRec ? 'is-recommended' : ''}">
+            <div class="compare-top">
+              <div>
+                <div style="font-size:12px;font-weight:600;color:var(--text-muted);">${c.num}</div>
+                <div style="font-size:18px;font-weight:700;letter-spacing:-0.02em;">${c.name}</div>
+              </div>
+              ${isRec ? '<span class="rec-pill">Recomendado</span>' : ''}
+            </div>
+
+            <div class="compare-stage">
+              <span style="color:var(--brand);display:inline-flex;">${renderSymbolSvg(c.key, 48, false)}</span>
+              <span style="color:var(--brand);display:inline-flex;">${renderSymbolSvg(c.key, 16, true)}</span>
+              <div class="app-icon-tile mask-ios" style="width:44px;height:44px;border-radius:11px;">${renderSymbolSvg(c.key, 26, false)}</div>
+              <div class="app-icon-tile mask-circle" style="width:44px;height:44px;">${renderSymbolSvg(c.key, 24, false)}</div>
+            </div>
+
+            <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px;display:flex;align-items:center;gap:8px;">
+              <span style="color:var(--brand);display:inline-flex;">${renderSymbolSvg(c.key, 24, false)}</span>
+              ${renderWordmarkValo(18)}
+            </div>
+
+            <div class="compare-row">
+              <span>Leitura em 16px</span>
+              <strong>${c.key === 'liquido' ? 'Excelente (2 massas)' : c.key === 'percurso' ? 'Muito boa (1 traço)' : 'Boa (requer versão óptica)'}</strong>
+            </div>
+            <div class="compare-row">
+              <span>Vínculo com o produto</span>
+              <strong>${c.key === 'liquido' ? 'Tese financeira (custos/ganhos)' : c.key === 'painel' ? 'Painel de moto (1 segundo)' : 'Rota + fechamento + V'}</strong>
+            </div>
+            <div class="compare-row">
+              <span>Semelhança 9 marcas</span>
+              <strong>Sem colisão direta</strong>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* =====================================================================
+       THEME TOGGLE
+       ===================================================================== */
+    function updateTokenLabels(theme) {
+      const isNoite = theme === 'noite';
+      document.getElementById('lbl-brand').textContent = isNoite ? '#F06A3A' : '#CC4414';
+      document.getElementById('lbl-action').textContent = isNoite ? '#F2F4F7' : '#141619';
+      document.getElementById('lbl-loss').textContent = isNoite ? '#F26B6B' : '#C4252D';
+    }
+
+    document.querySelectorAll('[data-theme-btn]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const val = btn.getAttribute('data-theme-btn');
+        document.documentElement.dataset.theme = val;
+        document.querySelectorAll('[data-theme-btn]').forEach((b) =>
+          b.setAttribute('aria-pressed', String(b === btn))
+        );
+        updateTokenLabels(val);
+      });
+    });
+
+    renderConcepts();
+    renderComparison();
+    const initialTheme = new URLSearchParams(window.location.search).get('theme') === 'noite' ? 'noite' : 'sol';
+    document.documentElement.dataset.theme = initialTheme;
+    document.querySelectorAll('[data-theme-btn]').forEach((b) =>
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-theme-btn') === initialTheme))
+    );
+    updateTokenLabels(initialTheme);
+    if (window.location.hash) {
+      const target = document.querySelector(window.location.hash);
+      if (target) target.scrollIntoView({ behavior: 'instant', block: 'start' });
+    }
+  </script>
+</body>
+</html>

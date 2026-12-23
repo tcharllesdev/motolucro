@@ -3,44 +3,48 @@
 @tailwind utilities;
 
 :root {
-  --bg-base: 243 245 247;
+  --bg-base: 243 243 241;
   --bg-surface: 255 255 255;
-  --bg-subtle: 235 240 244;
-  --border: 213 220 228;
-  --border-strong: 174 185 198;
-  --text-primary: 15 20 25;
-  --text-secondary: 68 80 94;
-  --text-muted: 91 103 117;
-  --profit: 10 110 59;
-  --action-primary: 14 124 67;
+  --bg-subtle: 234 234 230;
+  --border: 220 220 214;
+  --border-strong: 191 191 183;
+  --text-primary: 20 22 25;
+  --text-secondary: 78 83 92;
+  --text-muted: 104 110 120;
+  --brand: 204 68 20;
+  --brand-on: 255 255 255;
+  --profit: 15 122 66;
+  --action-primary: 20 22 25;
   --action-primary-text: 255 255 255;
-  --cost: 154 77 6;
-  --loss: 185 28 28;
+  --cost: 143 90 0;
+  --loss: 196 37 45;
   --info: 3 105 161;
   color-scheme: light;
 }
 
 html.dark {
-  --bg-base: 14 15 17;
-  --bg-surface: 22 24 28;
-  --bg-subtle: 30 33 39;
-  --border: 42 46 55;
-  --border-strong: 59 65 77;
-  --text-primary: 244 245 247;
-  --text-secondary: 166 173 185;
-  --text-muted: 130 138 151;
-  --profit: 52 211 153;
-  --action-primary: 34 197 94;
-  --action-primary-text: 5 26 13;
-  --cost: 251 191 36;
-  --loss: 248 113 113;
+  --bg-base: 15 17 19;
+  --bg-surface: 24 27 31;
+  --bg-subtle: 34 38 44;
+  --border: 44 49 58;
+  --border-strong: 65 72 84;
+  --text-primary: 242 244 247;
+  --text-secondary: 169 176 188;
+  --text-muted: 132 140 153;
+  --brand: 240 106 58;
+  --brand-on: 17 19 21;
+  --profit: 56 201 130;
+  --action-primary: 242 244 247;
+  --action-primary-text: 17 19 21;
+  --cost: 229 181 79;
+  --loss: 242 107 107;
   --info: 56 189 248;
   color-scheme: dark;
 }
 
 @layer base {
   html {
-    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-family: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     -webkit-tap-highlight-color: transparent;
   }
 

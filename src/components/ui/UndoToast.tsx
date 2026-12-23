@@ -65,7 +65,7 @@ export function UndoToast({
           <button
             type="button"
             onClick={onUndo}
-            className="min-h-[44px] px-3.5 rounded-xl bg-cost text-white dark:text-[#0E0F11] font-bold text-sm flex items-center gap-1.5 hover:brightness-105 active:scale-[0.98] transition-[transform,filter] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
+            className="min-h-[44px] px-3.5 rounded-xl bg-cost text-white dark:text-[#111315] font-bold text-sm flex items-center gap-1.5 hover:brightness-105 active:scale-[0.98] transition-[transform,filter] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
           >
             <RotateCcw className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>Desfazer</span>
@@ -97,9 +97,9 @@ export function SaveToast({ message, onDismiss }: SaveToastProps) {
       role="status"
       aria-live="polite"
     >
-      <div className="pointer-events-auto max-w-xl mx-auto lg:mx-0 bg-surface border border-profit/50 rounded-2xl px-4 py-2.5 shadow-lg flex items-center justify-between gap-2 animate-fade-soft">
+      <div className="pointer-events-auto max-w-xl mx-auto lg:mx-0 bg-surface border border-border-strong rounded-2xl px-4 py-2.5 shadow-lg flex items-center justify-between gap-2 animate-fade-soft">
         <div className="flex items-center gap-2 min-w-0">
-          <CheckCircle2 className="w-5 h-5 text-profit shrink-0" aria-hidden="true" />
+          <CheckCircle2 className="w-5 h-5 text-primary shrink-0" aria-hidden="true" />
           <span className="text-sm font-medium text-primary">{message}</span>
         </div>
         <button

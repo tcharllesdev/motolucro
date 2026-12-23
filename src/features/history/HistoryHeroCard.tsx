@@ -7,7 +7,12 @@ export interface HistoryHeroCardProps {
 }
 
 export function HistoryHeroCard({ stats }: HistoryHeroCardProps) {
-  const isNegative = stats.netProfit < 0;
+  const netProfitColorClass =
+    stats.netProfit > 0
+      ? 'text-profit'
+      : stats.netProfit < 0
+        ? 'text-loss'
+        : 'text-primary';
   const tier = getGrossPerKmTierMeta(getGrossPerKmTier(stats.avgGrossPerKm));
 
   return (
@@ -16,9 +21,7 @@ export function HistoryHeroCard({ stats }: HistoryHeroCardProps) {
         <div>
           <span className="text-xs font-semibold text-secondary block">Lucro líquido</span>
           <span
-            className={`text-[32px] font-extrabold leading-[1.1] tracking-tight tabular-nums block mt-0.5 ${
-              isNegative ? 'text-loss' : 'text-profit'
-            }`}
+            className={`text-[32px] font-extrabold leading-[1.1] tracking-tight tabular-nums block mt-0.5 ${netProfitColorClass}`}
           >
             {formatBRL(stats.netProfit)}
           </span>

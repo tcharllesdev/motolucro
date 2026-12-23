@@ -52,7 +52,7 @@ export function RecentDaysList({
         <button
           type="button"
           onClick={onViewAllHistory}
-          className="min-h-[44px] -mr-2 px-2.5 rounded-lg inline-flex items-center gap-1 text-xs font-semibold text-profit hover:bg-profit/10 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary tabular-nums"
+          className="min-h-[44px] -mr-2 px-2.5 rounded-lg inline-flex items-center gap-1 text-xs font-semibold text-primary hover:bg-subtle transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary tabular-nums"
         >
           <span>Ver todos ({totalCount})</span>
           <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -88,7 +88,7 @@ export function RecentDaysList({
 
                 <span
                   className={`text-base font-extrabold tabular-nums shrink-0 ${
-                    m.netProfit >= 0 ? 'text-profit' : 'text-loss'
+                    m.netProfit > 0 ? 'text-profit' : m.netProfit < 0 ? 'text-loss' : 'text-primary'
                   }`}
                 >
                   {formatSignedBRL(m.netProfit)}

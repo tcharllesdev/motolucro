@@ -63,7 +63,7 @@ export function DashboardView({
           </button>
 
           <div className="flex items-center gap-2 min-w-0">
-            <Calendar className="w-4 h-4 text-profit shrink-0" aria-hidden="true" />
+            <Calendar className="w-4 h-4 text-secondary shrink-0" aria-hidden="true" />
             <span className="text-sm sm:text-base font-bold text-primary tabular-nums">
               {formatMonthLabelPT(monthStr)}
             </span>
@@ -71,7 +71,7 @@ export function DashboardView({
               <button
                 type="button"
                 onClick={onResetCurrentMonth}
-                className="min-h-[32px] px-2.5 rounded-lg bg-subtle border border-border text-xs font-semibold text-profit hover:border-border-strong transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
+                className="min-h-[32px] px-2.5 rounded-lg bg-subtle border border-border text-xs font-semibold text-primary hover:border-border-strong transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
               >
                 Atual
               </button>

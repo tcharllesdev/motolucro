@@ -63,7 +63,11 @@ export function DailyLogRow({
 
           <span
             className={`text-base font-extrabold tabular-nums shrink-0 ${
-              metrics.netProfit >= 0 ? 'text-profit' : 'text-loss'
+              metrics.netProfit > 0
+                ? 'text-profit'
+                : metrics.netProfit < 0
+                  ? 'text-loss'
+                  : 'text-primary'
             }`}
           >
             {formatSignedBRL(metrics.netProfit)}
@@ -103,7 +107,7 @@ export function DailyLogRow({
               <button
                 type="button"
                 onClick={() => onConfirmDelete(log)}
-                className="min-h-[44px] px-3 rounded-lg bg-loss text-white dark:text-[#0E0F11] text-xs font-bold hover:brightness-110 transition-[filter] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
+                className="min-h-[44px] px-3 rounded-lg bg-loss text-white dark:text-[#111315] text-xs font-bold hover:brightness-110 transition-[filter] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
               >
                 Confirmar
               </button>
@@ -197,7 +201,11 @@ export function DailyLogRow({
         <div className="text-right tabular-nums">
           <span
             className={`block text-base font-extrabold ${
-              metrics.netProfit >= 0 ? 'text-profit' : 'text-loss'
+              metrics.netProfit > 0
+                ? 'text-profit'
+                : metrics.netProfit < 0
+                  ? 'text-loss'
+                  : 'text-primary'
             }`}
           >
             {formatSignedBRL(metrics.netProfit)}
@@ -216,7 +224,7 @@ export function DailyLogRow({
               <button
                 type="button"
                 onClick={() => onConfirmDelete(log)}
-                className="min-h-[36px] px-2.5 rounded-lg bg-loss text-white dark:text-[#0E0F11] text-xs font-bold hover:brightness-110 transition-[filter] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
+                className="min-h-[36px] px-2.5 rounded-lg bg-loss text-white dark:text-[#111315] text-xs font-bold hover:brightness-110 transition-[filter] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
               >
                 Excluir
               </button>
